@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firewatch · Drone research demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="identity"><span class="mark" aria-hidden="true">⌖</span> Drone research <span class="divider"></span> Mr. Doan</div>
+      <span class="mode"><i></i> Simulation</span>
+    </header>
+    <section class="intro">
+      <h1>Firewatch</h1>
+      <p>Find a heat zone from the drone’s point of view and send it for a closer reading.</p>
+    </section>
+    <div class="layout">
+      <section class="viewport" aria-label="First-person simulated drone view">
+        <div class="bar">
+          <strong>First-person view</strong>
+          <span id="flight">HOLDING</span>
+        </div>
+        <div class="screen" id="screen">
+          <canvas id="scene" aria-label="Perspective view inside a blue test arena"></canvas>
+          <canvas id="radar" width="136" height="104" aria-label="Overhead position of the drone and heat zones"></canvas>
+          <div id="cursor" hidden aria-hidden="true"></div>
+          <div id="markers" aria-label="Heat zones"></div>
+          <div class="angles">
+            <button id="left" aria-label="Turn left">←</button>
+            <button id="right" aria-label="Turn right">→</button>
+          </div>
+        </div>
+        <div class="scene-footer"><span>Click a zone to select · Drag or use ← → to look</span><button class="quiet" id="reset">Reset demo</button></div>
+      </section>
+      <aside>
+        <section class="panel inspection">
+          <div class="label">INSPECTION</div>
+          <h2 id="title">Choose a heat zone</h2>
+          <p id="report">Click a marker or use your hand to select it.</p>
+          <div class="zones" id="zones" aria-label="Choose a heat zone"></div>
+          <dl>
+            <div><dt>Survey reading</dt><dd id="survey">—</dd></div>
+            <div><dt>Close reading</dt><dd id="reading">—</dd></div>
+            <div><dt>Distance</dt><dd id="distance">—</dd></div>
+          </dl>
+          <button id="dispatch" class="primary" disabled>Inspect selected zone</button>
+        </section>
+        <section class="panel hand">
+          <div class="hand-heading">
+            <div>
+              <div class="label">HAND CONTROL</div>
+              <h2>Fist to select</h2>
+            </div>
+            <button id="camera">Enable camera</button>
+          </div>
+          <p>Move your open hand to aim, then close your fist over a marker.</p>
+          <div class="camera-feed" id="feed" hidden>
+            <video id="video" muted playsinline></video>
+            <div><label for="camera-list">Camera</label><select id="camera-list"></select></div>
+          </div>
+          <div id="camera-status" role="status">Camera off</div>
+        </section>
+      </aside>
+    </div>
+    <div class="log"><strong>Flight log</strong><span id="log" role="status">Simulation ready. Three sample heat zones are visible.</span></div>
+  </main>
+</body>
+</html>
