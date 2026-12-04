@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MorphScan concept proposal and interactive aerial–ground inspection simulation.">
+  <title>MorphScan | Adaptive inspection robot</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-bar">
+    <div class="bar-inner shell">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>MorphScan</a>
+      <nav aria-label="Page sections"><a href="#design">Design</a><a href="#simulation">3D demo</a><a href="#proposal">Research</a></nav>
+      <a class="button button-small" href="#simulation">Open simulator</a>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero shell" id="design" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> ROBOTICS RESEARCH PROPOSAL</p>
+        <h1 id="title">MorphScan<span>.</span></h1>
+        <h2>Adaptive aerial–ground inspection</h2>
+        <p>A quadrotor with three reconfigurable spherical wheels. Fly to a vantage point, land to adjust the camera, and revisit missing detail from an interactive 3D map.</p>
+        <a class="button" href="#simulation">Explore the 3D room</a>
+      </div>
+      <figure class="hero-figure">
+        <div class="hero-image"><img alt="Concept rendering of the MorphScan quadrotor with a front depth camera and independent spherical wheel modules" src="./robot.webp" width="1200" height="800" fetchpriority="high"></div>
+        <figcaption>Concept render <span>Three independently adjustable wheel modules</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="simulation shell" id="simulation" aria-labelledby="simulation-title">
+      <div class="section-head">
+        <div><p class="eyebrow"><span></span> INTERACTIVE SIMULATION</p><h2 id="simulation-title">Inspect the mechanical room</h2></div>
+        <p>Choose a target on the map, then run a follow-up scan.</p>
+      </div>
+      <div class="sim-frame">
+        <div class="map">
+          <div class="map-top"><span><i></i> MECHANICAL ROOM</span><div class="map-actions"><button type="button" id="top-view" aria-pressed="false">Top view</button><button type="button" id="reset-view">Reset view</button></div></div>
+          <div id="viewport" aria-label="Interactive 3D mechanical room. Targets are also available in the inspection panel."><p id="map-fallback" hidden>3D rendering is unavailable in this browser. You can still run the inspection simulation from the target list.</p></div>
+          <div class="map-bottom"><span id="map-help">Drag to rotate · Scroll or pinch to zoom</span><span class="map-legend"><i></i> Needs scan <i></i> Evidence collected</span></div>
+        </div>
+
+        <aside class="inspector" aria-label="Inspection controls">
+          <div class="inspector-heading"><h3>Inspection targets</h3><button class="text-button" id="reset-sim" type="button">Reset demo</button></div>
+          <div class="target-list" id="targets"></div>
+          <div class="detail">
+            <div class="detail-heading"><h4 id="target-title"></h4><span id="target-state"></span></div>
+            <p id="target-copy"></p>
+            <div class="mode-row">
+              <label for="geometry">Robot geometry</label>
+              <select id="geometry"><option value="adaptive">Adaptive</option><option value="fixed">Fixed baseline</option></select>
+            </div>
+            <p id="plan"></p>
+            <button class="button scan-button" id="scan" type="button">Run follow-up scan</button>
+            <div id="progress" class="progress" hidden><div id="progress-fill"></div></div>
+          </div>
+          <div class="evidence" id="evidence" hidden>
+            <div><h4>Simulated evidence</h4><p id="outcome"></p></div>
+            <img id="evidence-image" alt="" hidden>
+            <dl id="metrics"></dl>
+          </div>
+          <p class="sim-status" id="status" role="status" aria-live="polite">Ready to scan.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="proposal shell" id="proposal" aria-labelledby="research-title">
+      <div class="proposal-intro">
+        <p class="eyebrow"><span></span> PROPOSED EXPERIMENT</p>
+        <h2 id="research-title">Does changing the robot’s shape improve the scan?</h2>
+        <p>Compare the same room, sensor, and targets with the wheel geometry enabled and locked. The controller can choose to fly, roll, or adjust its stance to reach a useful camera view.</p>
+      </div>
+      <dl class="research-list">
+        <div><dt>Reconstruction</dt><dd>Compare measured surfaces with a reference model and record how much of each target was captured.</dd></div>
+        <div><dt>Inspection time</dt><dd>Measure how long each configuration takes to collect a usable view.</dd></div>
+        <div><dt>Energy</dt><dd>Measure the energy used per completed inspection on a physical prototype.</dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer class="shell footer"><span>MorphScan</span><p>Concept proposal · Simulated room, scan results, and energy estimates</p></footer>
+</body>
+</html>

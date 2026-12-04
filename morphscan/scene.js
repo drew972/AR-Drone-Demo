@@ -1,0 +1,265 @@
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from './vendor/orbit.js';
+import { dock } from './scenario.js';
+
+const cyan = 0x70dfff;
+const amber = 0xffcf77;
+const green = 0x7df0bb;
+
+export function createRoom(host, pins) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.14;
+  host.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a192c);
+  scene.add(new THREE.HemisphereLight(0xb5dcff, 0x263658, 2.3));
+  const light = new THREE.DirectionalLight(0xc5eaff, 2.7);
+  light.position.set(-1, 8, 6);
+  scene.add(light);
+  const fill = new THREE.DirectionalLight(0x57b7ed, 1.4);
+  fill.position.set(6, 3, -5);
+  scene.add(fill);
+
+  const camera = new THREE.PerspectiveCamera(38, 1, .05, 100);
+  const orbit = new OrbitControls(camera, renderer.domElement);
+  orbit.enableDamping = true;
+  orbit.minDistance = 4.5;
+  orbit.maxDistance = 35;
+  orbit.maxPolarAngle = Math.PI * .49;
+  orbit.enablePan = false;
+  const center = new THREE.Vector3(0, .62, 0);
+  const initialCamera = new THREE.Vector3(9.25, 8.7, 12.3);
+  const viewSize = new THREE.Vector2();
+  const projection = new THREE.Vector3();
+  const markerColors = new Map();
+
+  function setView(top = false) {
+    orbit.target.copy(center);
+    camera.position.copy(top ? new THREE.Vector3(0, 15.7, .0001) : initialCamera);
+    camera.position.sub(center).multiplyScalar(Math.max(1, 1.19 / camera.aspect)).add(center);
+    orbit.update();
+  }
+
+  function resize() {
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    if (!width || !height) return;
+    const wasPortrait = camera.aspect < 1.19;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    if (wasPortrait !== (camera.aspect < 1.19)) setView();
+  }
+
+  const mat = (color, metalness = .15, roughness = .75) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const floor = mat(0x142a40);
+  const wall = mat(0x1d3853);
+  const trim = mat(0x294a67);
+  const cabinet = mat(0x345a77);
+  const steel = mat(0x657f9a, .35);
+  const pipe = mat(0x51849e, .32);
+  const dark = mat(0x0e1b29);
+  const accent = mat(0x2aa9d1, .45);
+  const wheel = mat(0x111f2b, .1);
+  const vent = mat(0x445e79, .55);
+  const brass = mat(0xba7a37, .45);
+  const robotPaint = mat(0x3f678a, .45, .34);
+
+  function shape(geometry, material, x, y, z, parent = scene) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
+  function box(x, y, z, w, h, d, material, parent) {
+    return shape(new THREE.BoxGeometry(w, h, d), material, x, y, z, parent);
+  }
+  function tube(start, end, radius, material, parent) {
+    const a = new THREE.Vector3(...start);
+    const b = new THREE.Vector3(...end);
+    const middle = a.clone().lerp(b, .5);
+    const node = shape(new THREE.CylinderGeometry(radius, radius, a.distanceTo(b), 18), material, ...middle, parent);
+    node.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
+    return node;
+  }
+
+  box(0,-.16,0,10.3,.3,7.65, floor);
+  const outer = new THREE.GridHelper(36, 36, 0x265272, 0x1b3955);
+  outer.position.y = -.34;
+  scene.add(outer);
+  const grid = new THREE.GridHelper(10, 20, 0x315674, 0x26475e);
+  grid.scale.z = .74;
+  grid.position.y = .008;
+  scene.add(grid);
+
+  box(0,1.47,-3.66,10.24,2.94,.14,wall);
+  box(-5.06,1.47,-.24,.14,2.94,6.68,wall);
+  for (let x = -4.8; x < 5; x += 1.22) box(x,1.46,-3.57,.035,2.91,.05,trim);
+  for (let z = -3.2; z < 3.2; z += 1.2) box(-4.96,1.46,z,.05,2.91,.035,trim);
+  box(0,.2,-3.51,10,.25,.14,trim);
+  box(-4.93,.2,-.28,.14,.25,6.68,trim);
+  box(0,2.97,-3.61,10.23,.09,.2,trim);
+  box(-5.05,2.97,-.28,.2,.09,6.68,trim);
+
+  // Pipe rack, panel banks, duct and a low valve behind a crossbar.
+  for (const z of [-2.7,-1.65,-.65]) {
+    box(-4.78,1.26,z,.2,2.08,.78,cabinet);
+    box(-4.65,1.54,z,.09,.5,.61,trim);
+    box(-4.58,1.28,z+.2,.045,.24,.027,steel);
+  }
+  for (const x of [-4.15,-2.64,-1.15]) {
+    tube([x,.14,-2.9],[x,2.55,-2.9],.11,pipe);
+    for (const y of [.45,1.85,2.42]) tube([x,y-.05,-2.9],[x,y+.05,-2.9],.146,steel);
+  }
+  for (const y of [1.85,2.45]) {
+    tube([-4.15,y,-2.9],[-1.02,y,-2.9],.1,pipe);
+    tube([-2.95,y,-2.9],[-2.41,y,-2.9],.14,steel);
+  }
+  tube([-1.87,.2,-2.45],[-1.87,2.21,-2.45],.14,trim);
+  box(-2.7,.6,-2.29,1.62,1.2,.75,cabinet);
+  box(-2.7,1.24,-2.29,1.72,.095,.78,steel);
+  for (let offset = -6; offset <= 6; offset++) box(-2.7+offset*.105,.56,-1.9,.033,.54,.043,trim);
+
+  box(1.67,2.92,-2.53,4.43,.46,.9,vent);
+  box(3.74,2.92,-1.59,.51,.46,1.76,vent);
+  for (const x of [-.41,.79,1.97,3.15]) box(x,2.92,-2.53,.075,.53,.99,steel);
+  for (const x of [.35,3.35]) box(x,3.19,-2.54,.08,.24,.08,steel);
+
+  for (const x of [2.65,4.05]) {
+    box(x,.65,.62,.09,1.3,.8,trim);
+    box(x,.07,.61,.3,.12,1.05,steel);
+  }
+  box(3.35,1.11,1.07,1.48,.15,.16,steel);
+  tube([2.65,.66,.63],[4.05,.66,.63],.15,pipe);
+  tube([3.34,.67,.63],[3.34,.89,.63],.13,brass);
+  const handwheel = shape(new THREE.TorusGeometry(.23,.044,10,20), brass,3.34,.9,.63);
+  handwheel.rotation.x = Math.PI / 2;
+  tube([3.12,.9,.63],[3.56,.9,.63],.022,brass);
+
+  for (const [x,z] of [[2.65,-1.83],[3.68,-1.81]]) {
+    box(x,.55,z,.73,1.1,.95,cabinet);
+    box(x,.83,z+.48,.52,.19,.036,dark);
+    box(x+.135,.83,z+.51,.14,.035,.024,accent);
+  }
+
+  // Sample points give the cutaway the appearance of a scanned space.
+  const cloud = [];
+  for (const mesh of scene.children.filter((object) => object.isMesh)) {
+    if (!(mesh.geometry instanceof THREE.BoxGeometry)) continue;
+    const { width, height, depth } = mesh.geometry.parameters;
+    if (Math.max(width, height, depth) < .65) continue;
+    for (let i = 0; i < 40; i++) {
+      const a = ((i * 37 % 41) / 40 - .5);
+      const b = ((i * 23 % 43) / 42 - .5);
+      cloud.push(mesh.position.x + a * width, mesh.position.y + b * height, mesh.position.z + depth / 2 + .012);
+      cloud.push(mesh.position.x + a * width, mesh.position.y + height / 2 + .012, mesh.position.z + b * depth);
+    }
+  }
+  const points = new THREE.BufferGeometry();
+  points.setAttribute('position', new THREE.Float32BufferAttribute(cloud, 3));
+  scene.add(new THREE.Points(points, new THREE.PointsMaterial({ color: 0x78b6d7, size: .027, transparent: true, opacity: .56 })));
+
+  const robot = new THREE.Group();
+  const body = new THREE.Group();
+  robot.add(body);
+  scene.add(robot);
+  box(0,0,0,.62,.16,.49,robotPaint,body);
+  box(0,.01,-.265,.27,.105,.12,dark,body);
+  for (const x of [-.08,.08]) shape(new THREE.SphereGeometry(.035,10,8),accent,x,.01,-.33,body);
+  for (const x of [-.33,.33]) {
+    for (const z of [-.23,.23]) {
+      const rotor = shape(new THREE.TorusGeometry(.105,.023,9,22),steel,x,.07,z,body);
+      rotor.rotation.x = Math.PI / 2;
+      box(x,.07,z,.15,.018,.027,accent,body);
+    }
+  }
+  const modules = [[-.22,.19],[.22,.19],[0,-.205]].map(([x,z]) => {
+    const link = box(x,-.15,z,.064,.18,.061,steel,robot);
+    const ball = shape(new THREE.SphereGeometry(.088,16,12),wheel,x,-.28,z,robot);
+    const ring = shape(new THREE.TorusGeometry(.087,.008,6,16),accent,x,-.28,z,robot);
+    return { x, link, ball, ring };
+  });
+
+  const overlays = new THREE.Group();
+  scene.add(overlays);
+  for (const { target } of pins) {
+    const marker = shape(new THREE.TorusGeometry(.22,.017,7,24),new THREE.MeshBasicMaterial({ color: amber, depthTest: false }),...target.point,overlays);
+    marker.rotation.x = Math.PI / 2;
+    markerColors.set(target.id, marker.material);
+  }
+  const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: cyan, dashSize: .17, gapSize: .095, transparent: true, opacity: .88 }));
+  overlays.add(routeLine);
+  const dockMark = shape(new THREE.RingGeometry(.29,.322,36),new THREE.MeshBasicMaterial({color:cyan, side:THREE.DoubleSide}),dock[0],.019,dock[2],overlays);
+  dockMark.rotation.x = -Math.PI/2;
+
+  function pose(point = dock, stance = 'neutral', amount = 1, yaw = 0) {
+    robot.position.set(...point);
+    robot.rotation.y = yaw;
+    body.rotation.z = stance === 'tilt' ? .22 * amount : 0;
+    for (const { x, link, ball, ring } of modules) {
+      const groundOffset = point[1] - dock[1];
+      const wheelY = -.281 - (stance === 'flight' ? 0 : groundOffset);
+      ball.position.y = wheelY;
+      ring.position.y = wheelY;
+      const attachment = body.rotation.z * x;
+      link.position.y = (wheelY + attachment) / 2;
+      link.scale.y = Math.abs(attachment - wheelY) / .18;
+    }
+  }
+
+  function path(route) {
+    routeLine.geometry.dispose();
+    routeLine.geometry = new THREE.BufferGeometry().setFromPoints(route.map((point) => new THREE.Vector3(...point)));
+    routeLine.computeLineDistances();
+  }
+
+  function capture(plan, target) {
+    const camera = new THREE.PerspectiveCamera(41, 1.6, .06, 25);
+    camera.position.set(...plan.eye);
+    camera.lookAt(...target.point);
+    const oldSize = renderer.getSize(new THREE.Vector2());
+    const oldRatio = renderer.getPixelRatio();
+    const oldOverlays = overlays.visible;
+    robot.visible = false;
+    overlays.visible = false;
+    renderer.setPixelRatio(1);
+    renderer.setSize(320, 200, false);
+    try {
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL('image/webp', .82);
+    } finally {
+      renderer.setPixelRatio(oldRatio);
+      renderer.setSize(oldSize.x, oldSize.y, false);
+      overlays.visible = oldOverlays;
+      robot.visible = true;
+    }
+  }
+
+  pose();
+  resize();
+  setView();
+  new ResizeObserver(resize).observe(host);
+  renderer.setAnimationLoop(() => {
+    orbit.update();
+    renderer.render(scene, camera);
+    renderer.getSize(viewSize);
+    for (const { button, target } of pins) {
+      projection.set(...target.point).project(camera);
+      const x = (projection.x + 1) * .5 * viewSize.x;
+      const y = (1 - projection.y) * .5 * viewSize.y;
+      button.style.left = x + 'px';
+      button.style.top = (y - 14) + 'px';
+      button.hidden = projection.z > 1 || x < 12 || x > viewSize.x - 12 || y < 24 || y > viewSize.y;
+    }
+  });
+
+  return {
+    setView, pose, path, capture,
+    mark(target, complete) { markerColors.get(target.id).color.setHex(complete ? green : amber); },
+    onOrbit(callback) { orbit.addEventListener('start', callback); }
+  };
+}
