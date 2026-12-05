@@ -1,0 +1,274 @@
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from './vendor/orbit.js';
+
+export const ballRadius = .2;
+const tuckedCenter = -.075;
+const extensionTravel = .29;
+export const ballCenter = (extension) => tuckedCenter - extensionTravel * extension;
+
+export function createStage(host, { background, position, target, distance, fov = 36 }) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  host.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(background);
+  scene.add(new THREE.HemisphereLight(0xd1eaff, 0x43516b, 2.25));
+  for (const [color, intensity, coordinates] of [
+    [0xf5fbff, 3.7, [2, 5, 4]],
+    [0x63d8ff, 2.8, [-4, 3, -4]]
+  ]) {
+    const light = new THREE.DirectionalLight(color, intensity);
+    light.position.set(...coordinates);
+    scene.add(light);
+  }
+
+  const camera = new THREE.PerspectiveCamera(fov, 1, .05, 70);
+  const orbit = new OrbitControls(camera, renderer.domElement);
+  orbit.target.set(...target);
+  const viewOffset = new THREE.Vector3(...position).sub(orbit.target);
+  orbit.minDistance = distance[0];
+  orbit.maxDistance = distance[1];
+  orbit.maxPolarAngle = Math.PI * .51;
+  orbit.enablePan = false;
+
+  let entered = true;
+  let lastAspect = 0;
+  const render = () => {
+    if (entered) renderer.render(scene, camera);
+  };
+  orbit.addEventListener('change', render);
+
+  function resize() {
+    if (!host.clientWidth || !host.clientHeight) return;
+    camera.aspect = host.clientWidth / host.clientHeight;
+    if (!lastAspect || (lastAspect < 1.25) !== (camera.aspect < 1.25)) {
+      const factor = Math.max(1, 1.25 / camera.aspect);
+      camera.position.copy(viewOffset).multiplyScalar(factor).add(orbit.target);
+    }
+    lastAspect = camera.aspect;
+    camera.updateProjectionMatrix();
+    renderer.setSize(host.clientWidth, host.clientHeight, false);
+    orbit.update();
+    render();
+  }
+
+  resize();
+  new ResizeObserver(resize).observe(host);
+  new IntersectionObserver(([entry]) => {
+    entered = entry.isIntersecting;
+    render();
+  }).observe(host);
+
+  return {
+    scene, render,
+    trackX(x) {
+      camera.position.x += x - orbit.target.x;
+      orbit.target.x = x;
+    }
+  };
+}
+
+export function createDrone() {
+  const root = new THREE.Group();
+  const parts = Object.fromEntries(['chassis', 'modules', 'camera', 'rotors'].map((name) => [name, new THREE.Group()]));
+  Object.values(parts).forEach((part) => root.add(part));
+
+  const material = (color, metalness, roughness) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const shell = material(0x7e9bb0, .44, .36);
+  const steel = material(0x7996a9, .57, .46);
+  const black = material(0x202c39, .26, .67);
+  const rubber = material(0x354653, .02, .95);
+  const tread = material(0x121c27, .01, .91);
+  const led = new THREE.MeshBasicMaterial({ color: 0x75dcfc });
+  const lens = material(0x426c9d, .53, .23);
+
+  function mesh(parent, geometry, original, x, y, z) {
+    const object = new THREE.Mesh(geometry, original.clone());
+    object.position.set(x, y, z);
+    parent.add(object);
+    return object;
+  }
+  function box(parent, w, h, d, mat, x, y, z) {
+    return mesh(parent, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+  }
+  function cylinder(parent, radius, height, mat, x, y, z) {
+    return mesh(parent, new THREE.CylinderGeometry(radius, radius, height, 28), mat, x, y, z);
+  }
+  function hoop(parent, radius, thickness, mat, x, y, z) {
+    const ring = mesh(parent, new THREE.TorusGeometry(radius, thickness, 8, 32), mat, x, y, z);
+    ring.rotation.x = -Math.PI / 2;
+    return ring;
+  }
+
+  box(parts.chassis, 1.38, .13, 1.02, shell, 0, .081, 0);
+  box(parts.chassis, 1.33, .085, .96, black, 0, .018, 0);
+  for (const side of [-1, 1]) box(parts.chassis, .109, .168, 1.05, steel, .663 * side, .019, 0);
+  box(parts.chassis, .85, .115, .075, steel, 0, .045, -.511);
+  box(parts.chassis, .85, .025, .023, led, 0, .095, .522);
+
+  const joints = [[-.43, .32], [.43, .32], [0, -.36]];
+  const wheelModules = joints.map(([x, z]) => {
+    hoop(parts.chassis, .223, .025, black, x, -.04, z);
+    const sleeve = cylinder(parts.modules, .059, .17, steel, x, -.048, z);
+    const slide = cylinder(parts.modules, .035, .26, steel, x, -.12, z);
+    const yoke = box(parts.modules, .235, .046, .12, shell, x, 0, z);
+    const ball = new THREE.Group();
+    ball.position.set(x, 0, z);
+    parts.modules.add(ball);
+    const outer = mesh(ball, new THREE.SphereGeometry(ballRadius, 30, 20), rubber, 0, 0, 0);
+    const grooves = [-.118, -.057, 0, .057, .118].map((y) => {
+      const radius = Math.sqrt(ballRadius ** 2 - y ** 2);
+      const ring = hoop(ball, radius, .0065, tread, 0, y, 0);
+      const axis = new THREE.Vector3(.93, .36, 0).normalize();
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+      ring.position.copy(axis).multiplyScalar(y);
+      return ring;
+    });
+    return { sleeve, slide, yoke, ball, outer, grooves };
+  });
+
+  const props = [];
+  for (const x of [-.88, .88]) {
+    for (const z of [-.61, .61]) {
+      const arm = box(parts.rotors, .5, .07, .105, black, x * .78, .07, z * .78);
+      arm.rotation.y = x * z > 0 ? -.54 : .54;
+      hoop(parts.rotors, .277, .027, shell, x, .122, z);
+      hoop(parts.rotors, .272, .013, black, x, .082, z);
+      cylinder(parts.rotors, .08, .062, black, x, .1, z);
+      const rotor = new THREE.Group();
+      rotor.position.set(x, .146, z);
+      parts.rotors.add(rotor);
+      for (const angle of [0, Math.PI / 3, 2 * Math.PI / 3]) {
+        const blade = box(rotor, .47, .018, .039, steel, 0, 0, 0);
+        blade.rotation.y = angle;
+      }
+      props.push(rotor);
+    }
+  }
+
+  cylinder(parts.camera, .19, .052, black, 0, .163, 0);
+  const pan = new THREE.Group();
+  pan.position.set(0, .198, 0);
+  parts.camera.add(pan);
+  box(pan, .37, .108, .227, black, 0, .054, 0);
+  box(pan, .39, .037, .23, shell, 0, .12, 0);
+  for (const x of [-.11, 0, .11]) {
+    const optic = cylinder(pan, x === 0 ? .024 : .035, .027, lens, x, .062, .116);
+    optic.rotation.x = Math.PI / 2;
+  }
+  box(pan, .054, .014, .009, led, 0, .103, .119);
+
+  const ray = new THREE.Group();
+  ray.position.set(0, .063, .13);
+  const scanMaterial = new THREE.LineBasicMaterial({ color: 0x63d9fb, transparent: true, opacity: .75 });
+  ray.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(.40, 0, 1.26),
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(-.40, 0, 1.26),
+    new THREE.Vector3(-.40, 0, 1.26), new THREE.Vector3(.40, 0, 1.26)
+  ]), scanMaterial));
+  pan.add(ray);
+  ray.visible = false;
+
+  function setGeometry(extension, wheelAngle = 0) {
+    const center = ballCenter(extension);
+    for (const module of wheelModules) {
+      module.ball.position.y = center;
+      module.ball.rotation.x = wheelAngle;
+      module.yoke.position.y = center + .15;
+      module.slide.position.y = (center + .105) / 2;
+      module.slide.scale.y = .42 + extension * .72;
+    }
+  }
+
+  function setTread(grippy) {
+    for (const { grooves, outer } of wheelModules) {
+      for (const groove of grooves) groove.visible = grippy;
+      outer.material.roughness = grippy ? .95 : .28;
+      outer.material.color.setHex(grippy ? 0x354653 : 0x647583);
+    }
+  }
+
+  return {
+    root,
+    setGeometry,
+    setTread,
+    aim(angle, visible = false) {
+      pan.rotation.y = angle;
+      ray.visible = visible;
+    },
+    spin(angle) {
+      props.forEach((rotor, index) => { rotor.rotation.y = (index % 2 === 0 ? 1 : -1) * angle; });
+    },
+    explode(amount) {
+      parts.modules.position.y = -.43 * amount;
+      parts.camera.position.y = .42 * amount;
+      parts.rotors.position.y = .16 * amount;
+      parts.rotors.scale.set(1 + .25 * amount, 1, 1 + .25 * amount);
+    },
+    highlight(selected) {
+      for (const [name, group] of Object.entries(parts)) {
+        group.traverse((object) => {
+          if (!object.isMesh || !object.material.emissive) return;
+          object.material.emissive.setHex(name === selected ? 0x2a9cc1 : 0x000000);
+          object.material.emissiveIntensity = .3;
+        });
+      }
+    }
+  };
+}
+
+export function addTestField(scene) {
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(48, 48),
+    new THREE.MeshBasicMaterial({ color: 0x0a0e14 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  const grid = new THREE.GridHelper(24, 24, 0x33485c, 0x202b39);
+  grid.position.y = .006;
+  scene.add(grid);
+
+  const gateColor = new THREE.MeshStandardMaterial({ color: 0x807057, roughness: .75 });
+  const safety = new THREE.MeshBasicMaterial({ color: 0xffca76 });
+  const gate = (x, y, z, w, h, d, material = gateColor) => {
+    const shape = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    shape.position.set(x, y, z);
+    scene.add(shape);
+    return shape;
+  };
+  const width = .135;
+  const edge = .72;
+  const x = .42;
+  for (const z of [-1.48, 1.48]) {
+    gate(x, edge / 2, z, width, edge, width);
+    gate(x, .03, z, .37, .06, .37);
+  }
+  gate(x, edge + .065, 0, .18, .13, 3.08);
+  gate(x - .093, edge + .065, 0, .009, .035, 3.02, safety);
+
+  const mark = new THREE.Mesh(
+    new THREE.RingGeometry(.53, .555, 36),
+    new THREE.MeshBasicMaterial({ color: 0x80cbe1, side: THREE.DoubleSide })
+  );
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.set(-2.62, .012, 0);
+  scene.add(mark);
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(.69, 32),
+    new THREE.MeshBasicMaterial({ color: 0x020407, transparent: true, opacity: .5, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.y = .67;
+  scene.add(shadow);
+
+  return (x, z, height) => {
+    shadow.position.set(x, .015, z);
+    shadow.material.opacity = Math.max(.12, .56 - height * .22);
+  };
+}
