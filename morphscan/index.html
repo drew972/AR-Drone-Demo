@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="MorphScan aerial–ground robot concept, 3D mechanism demo, and simulated firefighter room survey.">
   <title>MorphScan | Adaptive inspection robot</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=person-focus">
   <link rel="stylesheet" href="./drone-lab.css">
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=person-focus"></script>
   <script type="module" src="./drone-lab.js"></script>
-  <script type="module" src="./response.js"></script>
+  <script type="module" src="./response.js?v=person-focus"></script>
 </head>
 <body>
   <header class="site-bar">
@@ -94,7 +94,7 @@
       </div>
       <div class="sim-frame">
         <div class="map">
-          <div class="map-top"><span><i></i> ROOM VIEW · NATURAL COLOR</span><div class="map-actions"><button type="button" id="top-view" aria-pressed="false">Top view</button><button type="button" id="reset-view">Reset view</button></div></div>
+          <div class="map-top"><span><i></i> ROOM VIEW · NATURAL COLOR</span><div class="map-actions"><button type="button" class="focus-person" id="focus-person">Focus on person</button><button type="button" id="top-view" aria-pressed="false">Top view</button><button type="button" id="reset-view">Reset view</button></div></div>
           <div id="viewport" aria-label="Interactive 3D mechanical room. Targets are also available in the inspection panel."><p id="map-fallback" hidden>3D rendering is unavailable in this browser. You can still run the inspection simulation from the target list.</p></div>
           <div class="map-bottom"><span id="map-help">Drag to rotate · Scroll or pinch to zoom</span><span class="map-legend"><i></i> Needs scan <i></i> Evidence collected</span></div>
         </div>
@@ -133,7 +133,7 @@
       </div>
       <div class="lab-frame rescue-frame">
         <div class="map response-map">
-          <div class="map-top"><span><i></i> RESPONSE MAP · SENSOR OVERLAY</span><div class="map-actions"><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
+          <div class="map-top"><span><i></i> RESPONSE MAP · SENSOR OVERLAY</span><div class="map-actions"><button type="button" class="focus-person" id="survey-focus-person">Focus on person</button><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
           <div class="response-viewport" id="response-viewport" aria-label="Interactive 3D room with survey findings">
             <p class="response-fallback" id="response-fallback" hidden>3D rendering is unavailable in this browser. The survey findings are still available in the panel.</p>
           </div>
@@ -141,7 +141,7 @@
         </div>
         <aside class="lab-panel response-panel" aria-label="Survey findings">
           <div class="response-actions"><button id="survey-run" type="button" class="button">Run survey</button><button id="survey-reset" type="button" class="lab-button">Reset</button></div>
-          <p class="survey-status" id="survey-status" role="status">Ready to survey. Unscanned areas are unknown.</p>
+          <p class="survey-status" id="survey-status" role="status">The training figure is in the open aisle. Run a survey to see if the drone detects it.</p>
           <div class="part-list" id="findings" role="group" aria-label="Detected findings"></div>
           <div class="part-detail" id="finding-detail" aria-live="polite" hidden><h3 id="finding-title"></h3><p id="finding-copy"></p><p class="lab-note" id="finding-location"></p><p class="lab-note" id="finding-sensor"></p></div>
         </aside>

@@ -1,5 +1,5 @@
-import { createRoom } from './scene.js';
-import { dock, personPoint } from './scenario.js';
+import { createRoom } from './scene.js?v=person-focus';
+import { dock, personPoint } from './scenario.js?v=person-focus';
 
 const findings = [
   {
@@ -10,10 +10,10 @@ const findings = [
     sensor: 'Simulated depth return · Route obstruction'
   },
   {
-    id: 'person', color: 0x86efbc, symbol: 'P', name: 'Possible person by pipe rack',
+    id: 'person', color: 0x86efbc, symbol: 'P', name: 'Possible person in open aisle',
     point: personPoint, view: [-1.78, .78, -.38], coverage: .58,
     copy: 'The survey acquired a clear view of a human-shaped figure. The map shows its estimated position as a possible person for the operator to confirm.',
-    location: 'East of the pipe rack · Estimated position',
+    location: 'Open aisle near pipe rack · Estimated position',
     sensor: 'Simulated RGB and thermal cue · Unconfirmed'
   },
   {
@@ -30,6 +30,7 @@ const run = get('survey-run');
 const status = get('survey-status');
 const top = get('survey-top-view');
 const resetView = get('survey-reset-view');
+const focusPerson = get('survey-focus-person');
 const viewport = get('response-viewport');
 const buttons = new Map();
 const pins = [];
@@ -47,6 +48,10 @@ function select(finding) {
   get('finding-location').textContent = finding.location;
   get('finding-sensor').textContent = finding.sensor;
   get('finding-detail').hidden = false;
+  if (finding.id === 'person' && room) {
+    top.setAttribute('aria-pressed', 'false');
+    room.focusPerson();
+  }
 }
 
 for (const finding of findings) {
@@ -79,6 +84,7 @@ try {
   get('response-fallback').hidden = false;
   top.disabled = true;
   resetView.disabled = true;
+  focusPerson.disabled = true;
 }
 
 top.addEventListener('click', () => {
@@ -90,6 +96,11 @@ top.addEventListener('click', () => {
 resetView.addEventListener('click', () => {
   top.setAttribute('aria-pressed', 'false');
   room?.setView();
+});
+
+focusPerson.addEventListener('click', () => {
+  top.setAttribute('aria-pressed', 'false');
+  room?.focusPerson();
 });
 
 room?.onOrbit(() => top.setAttribute('aria-pressed', 'false'));
@@ -112,7 +123,7 @@ function reset() {
   get('finding-detail').hidden = true;
   run.disabled = false;
   run.textContent = 'Run survey';
-  status.textContent = 'Ready to survey. Unscanned areas are unknown.';
+  status.textContent = 'The training figure is in the open aisle. Run a survey to see if the drone detects it.';
 }
 
 function show(finding, index) {

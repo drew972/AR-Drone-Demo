@@ -1,5 +1,5 @@
-import { createRoom } from './scene.js';
-import { dock, planScan, targets } from './scenario.js';
+import { createRoom } from './scene.js?v=person-focus';
+import { dock, planScan, targets } from './scenario.js?v=person-focus';
 
 const get = (id) => document.getElementById(id);
 const host = get('viewport');
@@ -48,6 +48,7 @@ try {
   for (const { button } of pins) button.hidden = true;
   get('map-fallback').hidden = false;
   get('top-view').disabled = true;
+  get('focus-person').disabled = true;
   get('reset-view').disabled = true;
   get('map-help').textContent = 'Use the inspection target list.';
 }
@@ -61,6 +62,10 @@ topView.addEventListener('click', () => {
 get('reset-view').addEventListener('click', () => {
   topView.setAttribute('aria-pressed', 'false');
   room?.setView();
+});
+get('focus-person').addEventListener('click', () => {
+  topView.setAttribute('aria-pressed', 'false');
+  room?.focusPerson();
 });
 room?.onOrbit(() => topView.setAttribute('aria-pressed', 'false'));
 

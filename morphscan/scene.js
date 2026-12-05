@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/orbit.js';
-import { dock, personPoint } from './scenario.js';
+import { dock, personPoint } from './scenario.js?v=person-focus';
 
 const cyan = 0x70dfff;
 const amber = 0xffcf77;
@@ -50,6 +50,13 @@ export function createRoom(host, pins, { survey = false } = {}) {
     orbit.target.copy(center);
     camera.position.copy(top ? new THREE.Vector3(0, 15.7, .0001) : initialCamera);
     camera.position.sub(center).multiplyScalar(Math.max(1, 1.19 / camera.aspect)).add(center);
+    orbit.update();
+  }
+
+  function focusPerson() {
+    orbit.target.set(personPoint[0], .99, personPoint[2]);
+    const framing = Math.max(1, .8 / camera.aspect);
+    camera.position.set(2.85, 1.11, 3.85).multiplyScalar(framing).add(orbit.target);
     orbit.update();
   }
 
@@ -213,13 +220,14 @@ export function createRoom(host, pins, { survey = false } = {}) {
   const sensorRay = new THREE.Raycaster();
   const [personX, , personZ] = personPoint;
   person.position.set(personX, 0, personZ);
-  person.rotation.y = -.4;
-  person.visible = !survey;
+  person.rotation.y = .54;
+  person.scale.set(1.11, 1.17, 1.10);
   (survey ? overlays : scene).add(person);
 
-  const jacket = mat(survey ? 0x64bda9 : 0xbc7744, .08, .86);
-  const limbs = mat(survey ? 0x4a8a82 : 0x3d4650, .05, .86);
-  const head = mat(survey ? 0x9fe7d1 : 0xae8167, .02, .73);
+  const personColor = 0x91b3b6;
+  const jacket = mat(survey ? personColor : 0xe08449, .08, .86);
+  const limbs = mat(survey ? 0x5e94a1 : 0x4e5d70, .05, .86);
+  const head = mat(survey ? 0xb6e0d4 : 0xb78e77, .02, .73);
   const torso = shape(new THREE.CapsuleGeometry(.14, .26, 6, 12), jacket, 0, 1.12, 0, person);
   torso.scale.set(1.26, 1, .77);
   shape(new THREE.SphereGeometry(.113, 16, 12), head, 0, 1.54, .016, person);
@@ -233,11 +241,14 @@ export function createRoom(host, pins, { survey = false } = {}) {
     tube([side*.125, .52, .052], [side*.135, .125, -.01], .056, limbs, person);
     box(side*.135, .07, .04, .116, .11, .23, dark, person);
   }
-  if (personTarget) {
-    const footprint = shape(new THREE.RingGeometry(.28, .31, 32), new THREE.MeshBasicMaterial({
+  const footprint = personTarget
+    ? shape(new THREE.RingGeometry(.32, .36, 32), new THREE.MeshBasicMaterial({
       color: personTarget.color, transparent: true, opacity: .72, side: THREE.DoubleSide
-    }), 0, .023, 0, person);
+    }), 0, .023, 0, person)
+    : null;
+  if (footprint) {
     footprint.rotation.x = -Math.PI / 2;
+    footprint.visible = false;
   }
   const coverage = survey ? shape(new THREE.PlaneGeometry(1, 7.4), new THREE.MeshBasicMaterial({
     color: 0x4ac1e4, transparent: true, opacity: .21, depthWrite: false
@@ -316,11 +327,15 @@ export function createRoom(host, pins, { survey = false } = {}) {
   });
 
   return {
-    setView, pose, path, capture,
+    setView, focusPerson, pose, path, capture,
     mark(target, complete) { markers.get(target.id).material.color.setHex(complete ? green : amber); },
     showFinding(target, visible) {
       markers.get(target.id).visible = visible;
-      if (target === personTarget) person.visible = visible;
+      if (target === personTarget) {
+        jacket.color.setHex(visible ? target.color : personColor);
+        jacket.emissive.setHex(visible ? 0x154832 : 0x000000);
+        footprint.visible = visible;
+      }
     },
     detectPerson(from) {
       if (!personTarget) return false;
