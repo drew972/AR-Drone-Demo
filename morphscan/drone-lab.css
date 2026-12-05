@@ -23,6 +23,8 @@
 .part-detail p { color: var(--muted); font-size: 15px; }
 .extension-slider { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin-top: 13px; color: var(--muted); font-size: 14px; }
 .extension-slider input { width: 100%; margin: 0; }
+.angle-slider { grid-template-columns: auto minmax(0, 1fr) 3ch; }
+.angle-slider .bearing { min-width: 0; }
 .motion-frame { display: block; background: #0d1623; }
 .motion-scene { min-height: clamp(325px, 36vw, 490px); background: #05070b; }
 .motion-phase { padding: 5px 8px; border: 1px solid #386073; border-radius: 4px; color: var(--cyan); background: #0b1923; letter-spacing: .03em; }

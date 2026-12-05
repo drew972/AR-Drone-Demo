@@ -6,9 +6,9 @@
   <meta name="description" content="MorphScan aerial–ground robot concept, 3D mechanism demo, and simulated firefighter room survey.">
   <title>MorphScan | Adaptive inspection robot</title>
   <link rel="stylesheet" href="./style.css?v=person-focus">
-  <link rel="stylesheet" href="./drone-lab.css">
+  <link rel="stylesheet" href="./drone-lab.css?v=wheel-splay">
   <script type="module" src="./app.js?v=person-focus"></script>
-  <script type="module" src="./drone-lab.js"></script>
+  <script type="module" src="./drone-lab.js?v=wheel-splay"></script>
   <script type="module" src="./response.js?v=person-focus"></script>
 </head>
 <body>
@@ -53,6 +53,7 @@
             <button type="button" data-part="rotors" aria-pressed="false"><i></i>Guarded rotors</button>
           </div>
           <label class="extension-slider" for="build-extension">Wheel extension <input type="range" id="build-extension" min="0" max="100" value="75"></label>
+          <label class="extension-slider angle-slider" for="build-splay">Outward angle <input type="range" id="build-splay" min="0" max="30" value="15"><output id="build-splay-value" class="bearing">15°</output></label>
           <div class="part-detail" aria-live="polite"><h3 id="part-title">Chassis and wheel wells</h3><p id="part-copy">Three shallow pockets under the chassis house the ball modules in a triangular layout. Short guided slides raise or lower the chassis while the wheels stay against the floor.</p></div>
         </aside>
       </div>
@@ -80,6 +81,8 @@
             <label for="tread">Ball surface <select id="tread"><option value="rubber">Rubber tread</option><option value="smooth">Smooth shell</option></select></label>
             <label class="sweep"><input id="camera-sweep" type="checkbox" checked> 360° camera sweep</label>
             <output id="camera-bearing" class="bearing" aria-live="off">0°</output>
+            <label class="sweep"><input id="wide-stance" type="checkbox" checked> Splay wheels after obstacle</label>
+            <output id="wheel-bearing" class="bearing" aria-live="off" aria-label="Wheel angle">0°</output>
             <p id="motion-caption" aria-live="polite">The ball modules are tucked up in flight.</p>
           </div>
         </div>

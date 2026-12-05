@@ -2,9 +2,12 @@ import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/orbit.js';
 
 export const ballRadius = .2;
-const tuckedCenter = -.075;
+export const maxSplayDegrees = 30;
+const hingeHeight = -.04;
+const tuckedReach = .035;
 const extensionTravel = .29;
-export const ballCenter = (extension) => tuckedCenter - extensionTravel * extension;
+const wheelReach = (extension) => tuckedReach + extensionTravel * extension;
+export const ballCenter = (extension, splay = 0) => hingeHeight - wheelReach(extension) * Math.cos(splay);
 
 export function createStage(host, { background, position, target, distance, fov = 36 }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -112,11 +115,22 @@ export function createDrone() {
   box(parts.chassis, .85, .025, .023, led, 0, .095, .522);
 
   const joints = [[-.43, .32], [.43, .32], [0, -.36]];
+  const forwardRoll = new THREE.Vector3(1, 0, 0);
+  const down = new THREE.Vector3(0, -1, 0);
+  const axle = new THREE.Vector3();
+  const spreadRoll = new THREE.Quaternion();
   const wheelModules = joints.map(([x, z]) => {
-    hoop(parts.chassis, .223, .025, black, x, -.04, z);
-    const sleeve = cylinder(parts.modules, .059, .17, steel, x, -.048, z);
-    const slide = cylinder(parts.modules, .035, .26, steel, x, -.12, z);
-    const yoke = box(parts.modules, .235, .046, .12, shell, x, 0, z);
+    const radial = new THREE.Vector3(x, 0, z).normalize();
+    const hingeAxis = new THREE.Vector3(radial.z, 0, -radial.x);
+    hoop(parts.chassis, .223, .025, black, x, hingeHeight, z);
+    const pivot = new THREE.Group();
+    pivot.position.set(x, hingeHeight, z);
+    parts.modules.add(pivot);
+    const hinge = cylinder(parts.modules, .072, .145, shell, x, hingeHeight, z);
+    hinge.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hingeAxis);
+    cylinder(pivot, .059, .17, steel, 0, -.008, 0);
+    const slide = cylinder(pivot, .035, .26, steel, 0, -.08, 0);
+    const yoke = box(pivot, .235, .046, .12, shell, 0, 0, 0);
     const ball = new THREE.Group();
     ball.position.set(x, 0, z);
     parts.modules.add(ball);
@@ -129,7 +143,7 @@ export function createDrone() {
       ring.position.copy(axis).multiplyScalar(y);
       return ring;
     });
-    return { sleeve, slide, yoke, ball, outer, grooves };
+    return { pivot, radial, hingeAxis, slide, yoke, ball, outer, grooves };
   });
 
   const props = [];
@@ -174,13 +188,18 @@ export function createDrone() {
   pan.add(ray);
   ray.visible = false;
 
-  function setGeometry(extension, wheelAngle = 0) {
-    const center = ballCenter(extension);
+  function setGeometry(extension, wheelAngle = 0, splay = 0) {
+    const reach = wheelReach(extension);
+    const outward = Math.sin(splay);
+    const downward = -Math.cos(splay);
     for (const module of wheelModules) {
-      module.ball.position.y = center;
-      module.ball.rotation.x = wheelAngle;
-      module.yoke.position.y = center + .15;
-      module.slide.position.y = (center + .105) / 2;
+      axle.set(module.radial.x * outward, downward, module.radial.z * outward);
+      module.pivot.quaternion.setFromUnitVectors(down, axle);
+      module.ball.position.copy(module.pivot.position).addScaledVector(axle, reach);
+      module.ball.quaternion.setFromAxisAngle(forwardRoll, wheelAngle);
+      module.ball.quaternion.premultiply(spreadRoll.setFromAxisAngle(module.hingeAxis, reach * outward / ballRadius));
+      module.yoke.position.y = .15 - reach;
+      module.slide.position.y = (.145 - reach) / 2;
       module.slide.scale.y = .42 + extension * .72;
     }
   }

@@ -1,15 +1,16 @@
-import { addTestField, ballCenter, ballRadius, createDrone, createStage } from './drone-model.js';
+import { addTestField, ballCenter, ballRadius, createDrone, createStage, maxSplayDegrees } from './drone-model.js?v=wheel-splay';
 
 const get = (id) => document.getElementById(id);
+const radians = (degrees) => degrees * Math.PI / 180;
 
 const components = {
   chassis: {
     title: 'Chassis and wheel wells',
-    copy: 'Three shallow pockets under the chassis house the ball modules in a triangular layout. Short guided slides raise or lower the chassis while the wheels stay against the floor.'
+    copy: 'Three shallow pockets under the chassis house the ball modules in a triangular layout. A hinge lets each slide point outward. The slides change the height, and the hinges change the width of the wheel footprint.'
   },
   modules: {
     title: 'Retractable rubber balls',
-    copy: 'A replaceable rubber tread wraps each sphere. In low mode, the balls tuck partly into their wells and still protrude enough to roll. This concept needs a drive and retention mechanism that stays engaged through the full slide travel.'
+    copy: 'A replaceable rubber tread wraps each sphere. Straight mounts let the modules tuck into their wells for tight spaces. Angle the mounts outward to widen the stance once there is room.'
   },
   camera: {
     title: '360° sensor head',
@@ -44,7 +45,6 @@ const buildStage = mountStage(get('build-stage'), {
   distance: [2.25, 10]
 });
 const buildDrone = createDrone();
-buildDrone.setGeometry(.75);
 buildStage?.scene.add(buildDrone.root);
 
 const partButtons = Array.from(get('parts').querySelectorAll('button'));
@@ -62,10 +62,18 @@ for (const button of partButtons) {
 selectPart('chassis');
 
 const buildExtension = get('build-extension');
-buildExtension.addEventListener('input', () => {
-  buildDrone.setGeometry(Number(buildExtension.value) / 100);
+const buildSplay = get('build-splay');
+buildSplay.max = String(maxSplayDegrees);
+function drawBuildStance() {
+  const angle = Number(buildSplay.value);
+  buildDrone.setGeometry(Number(buildExtension.value) / 100, 0, radians(angle));
+  get('build-splay-value').value = angle + '°';
+  buildSplay.setAttribute('aria-valuetext', angle + ' degrees outward');
   buildStage?.render();
-});
+}
+buildExtension.addEventListener('input', drawBuildStance);
+buildSplay.addEventListener('input', drawBuildStance);
+drawBuildStance();
 
 const explode = get('explode');
 explode.addEventListener('click', () => {
@@ -88,9 +96,11 @@ const play = get('motion-play');
 const tread = get('tread');
 const sweep = get('camera-sweep');
 const bearing = get('camera-bearing');
+const wideStance = get('wide-stance');
+const wheelBearing = get('wheel-bearing');
 const phaseText = get('motion-phase');
 const phaseCopy = get('motion-caption');
-const groundHeight = (extension) => ballRadius - ballCenter(extension);
+const groundHeight = (extension, splay = 0) => ballRadius - ballCenter(extension, splay);
 const mix = (start, end, fraction) => start + (end - start) * fraction;
 const ease = (x) => x * x * (3 - 2 * x);
 const lowExtension = .22;
@@ -114,7 +124,8 @@ const stepButtons = phases.map((phase, index) => {
   button.type = 'button';
   button.textContent = phase.name;
   button.addEventListener('click', () => {
-    elapsed = steps()[index];
+    const times = steps();
+    elapsed = index === phases.length - 1 ? times.at(-1) : times[index];
     pause();
     draw();
   });
@@ -136,6 +147,7 @@ function draw() {
   let x = landingX;
   let height;
   let extension = 1;
+  let angle = 0;
   let propeller = 0;
   let rolling = 0;
 
@@ -164,7 +176,8 @@ function draw() {
       break;
     default:
       extension = mix(lowExtension, 1, softened);
-      height = groundHeight(extension);
+      angle = wideStance.checked ? maxSplayDegrees * softened : 0;
+      height = groundHeight(extension, radians(angle));
       x = exitX;
       rolling = exitX - landingX;
   }
@@ -172,11 +185,12 @@ function draw() {
   const traction = tread.value === 'rubber' ? .94 : .68;
   fieldDrone.root.position.set(x, height, 0);
   fieldDrone.root.rotation.y = 1.57;
-  fieldDrone.setGeometry(extension, rolling / (ballRadius * traction));
+  fieldDrone.setGeometry(extension, rolling / (ballRadius * traction), radians(angle));
   fieldDrone.spin(propeller);
   const turn = sweep.checked ? elapsed / 4.4 : 0;
   fieldDrone.aim(turn * Math.PI * 2, sweep.checked);
   bearing.value = Math.floor(turn * 360) % 360 + '°';
+  wheelBearing.value = Math.round(angle) + '°';
   updateShadow?.(x, 0, height);
   field?.trackX(mix(.42, x, .7));
   field?.render();
@@ -184,9 +198,9 @@ function draw() {
   scrub.value = Math.round(elapsed / last * Number(scrub.max));
   scrub.setAttribute('aria-valuetext', elapsed.toFixed(1) + ' seconds, ' + phases[phase].name);
   const label = phases[phase].name;
-  const copy = phase === 3 && tread.value === 'smooth'
-    ? 'The smooth shell slips more. It takes longer to cover the same ground.'
-    : phases[phase].caption;
+  let copy = phases[phase].caption;
+  if (phase === 3 && tread.value === 'smooth') copy = 'The smooth shell slips more. It takes longer to cover the same ground.';
+  if (phase === 4 && wideStance.checked) copy = 'Past the bar, the slides extend and the hinges angle the wheels outward to widen the stance.';
   if (phaseText.textContent !== label) phaseText.textContent = label;
   if (phaseCopy.textContent !== copy) phaseCopy.textContent = copy;
   for (const [index, button] of stepButtons.entries()) {
@@ -198,7 +212,7 @@ function pause() {
   playing = false;
   previousTick = 0;
   cancelAnimationFrame(frame);
-  play.textContent = elapsed ? 'Continue demonstration' : 'Play demonstration';
+  play.textContent = elapsed >= steps().at(-1) ? 'Replay demonstration' : elapsed ? 'Continue demonstration' : 'Play demonstration';
 }
 
 function tick(now) {
@@ -208,7 +222,6 @@ function tick(now) {
   draw();
   if (elapsed >= steps().at(-1)) {
     pause();
-    play.textContent = 'Replay demonstration';
     return;
   }
   frame = requestAnimationFrame(tick);
@@ -234,7 +247,6 @@ get('motion-reset').addEventListener('click', () => {
 scrub.addEventListener('input', () => {
   elapsed = Number(scrub.value) / Number(scrub.max) * steps().at(-1);
   pause();
-  if (elapsed >= steps().at(-1)) play.textContent = 'Replay demonstration';
   draw();
 });
 
@@ -244,4 +256,5 @@ tread.addEventListener('change', () => {
   draw();
 });
 sweep.addEventListener('change', draw);
+wideStance.addEventListener('change', draw);
 draw();
