@@ -126,27 +126,21 @@
     <section class="lab-section shell" id="response" aria-labelledby="response-title">
       <div class="section-head">
         <div><p class="eyebrow"><span></span> SIMULATED INCIDENT DATA</p><h2 id="response-title">Firefighter screen</h2></div>
-        <p>Run a room survey and select a finding to see what the drone reported.</p>
+        <p>Run a survey, orbit the 3D room, and select a finding to see what the drone reported.</p>
       </div>
       <div class="lab-frame rescue-frame">
-        <div class="response-map" id="response-map" aria-label="Top-down map of the mechanical room">
-          <div class="lab-overlay"><span>MECHANICAL ROOM · FLOOR PLAN</span><span>N ↑</span></div>
-          <div class="floor-plan" id="floor-plan">
-            <div class="floor-label label-pipes">Pipe rack</div><div class="floor-equipment rack" aria-hidden="true"></div>
-            <div class="floor-label label-duct">Overhead duct</div><div class="floor-equipment duct" aria-hidden="true"></div>
-            <div class="floor-equipment machinery" aria-hidden="true"></div><div class="floor-label label-valve">Valve bay</div>
-            <div class="floor-label label-entry">Entry</div><div class="entry-line" aria-hidden="true"></div>
-            <div class="survey-coverage" id="survey-coverage" aria-hidden="true"></div>
-            <span class="survey-drone" id="survey-drone" aria-hidden="true"></span>
-            <div id="finding-markers"></div>
+        <div class="map response-map">
+          <div class="map-top"><span><i></i> MECHANICAL ROOM · 3D SURVEY</span><div class="map-actions"><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
+          <div class="response-viewport" id="response-viewport" aria-label="Interactive 3D room with survey findings">
+            <p class="response-fallback" id="response-fallback" hidden>3D rendering is unavailable in this browser. The survey findings are still available in the panel.</p>
           </div>
-          <div class="response-legend"><span><i class="person"></i>Possible person</span><span><i class="heat"></i>Heat / possible fire</span><span><i class="obstacle"></i>Obstacle</span><span><i class="covered"></i>Surveyed area</span></div>
+          <div class="map-bottom response-legend"><span><i class="person"></i>Possible person</span><span><i class="heat"></i>Heat / possible fire</span><span><i class="obstacle"></i>Obstacle</span><span><i class="covered"></i>Surveyed area</span></div>
         </div>
         <aside class="lab-panel response-panel" aria-label="Survey findings">
           <div class="response-actions"><button id="survey-run" type="button" class="button">Run survey</button><button id="survey-reset" type="button" class="lab-button">Reset</button></div>
           <p class="survey-status" id="survey-status" role="status">Ready to survey. Unscanned areas are unknown.</p>
           <div class="part-list" id="findings" role="group" aria-label="Detected findings"></div>
-          <div class="part-detail" id="finding-detail" aria-live="polite" hidden><h3 id="finding-title"></h3><p id="finding-copy"></p><p class="lab-note" id="finding-sensor"></p></div>
+          <div class="part-detail" id="finding-detail" aria-live="polite" hidden><h3 id="finding-title"></h3><p id="finding-copy"></p><p class="lab-note" id="finding-location"></p><p class="lab-note" id="finding-sensor"></p></div>
         </aside>
       </div>
       <p class="lab-note">The room and detections are simulated. The proposed sensor head uses RGB-D to map geometry and a separate thermal camera to flag possible heat sources and occupants for human review.</p>

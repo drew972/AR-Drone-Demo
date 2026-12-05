@@ -41,23 +41,11 @@ input[type="range"], .sweep input { accent-color: var(--cyan); }
 .bearing { color: var(--cyan); min-width: 37px; font: 14px ui-monospace, monospace; }
 .motion-options p { color: var(--muted); flex: 1 1 250px; }
 .lab-note { margin-top: 10px; color: var(--muted); font-size: 14px; }
-.response-map { display: grid; align-content: center; gap: 12px; min-height: 370px; position: relative; padding: 52px 24px 15px; background: #0a192c; }
-.floor-plan { width: min(100%, 690px); margin: 0 auto; aspect-ratio: 1.85; min-height: 192px; position: relative; overflow: hidden; border: 1px solid #4a7997; border-radius: 5px; background: repeating-linear-gradient(0deg, transparent, transparent 23px, #254964 24px), repeating-linear-gradient(90deg, transparent, transparent 23px, #254964 24px), #101f34; }
-.floor-equipment { position: absolute; border: 1px solid #52718f; border-radius: 3px; background: repeating-linear-gradient(45deg, #1e354c 0 4px, #28435c 4px 6px); }
-.floor-equipment.rack { left: 9%; top: 18%; width: 26%; height: 14%; }
-.floor-equipment.duct { left: 49%; top: 14%; width: 39%; height: 11%; }
-.floor-equipment.machinery { left: 72%; top: 56%; width: 15%; height: 23%; }
-.floor-label { position: absolute; z-index: 1; color: #b6cde3; font-size: 12px; }
-.label-pipes { left: 9%; top: 9%; }
-.label-duct { left: 49%; top: 5%; }
-.label-valve { left: 74%; top: 82%; }
-.label-entry { left: 5%; bottom: 1%; }
-.entry-line { position: absolute; left: 8%; bottom: 0; width: 13%; border-bottom: 3px solid #6fc8ec; }
-.survey-coverage { position: absolute; inset: 0; width: 0; background: linear-gradient(90deg, #3ea9c733 55%, #4dbedc20); border-right: 1px solid #80dcf088; }
-.survey-drone { position: absolute; z-index: 2; left: 15%; top: 80%; width: 13px; height: 13px; border: 1px solid #a6eeff; transform: translate(-50%, -50%) rotate(45deg); background: #50c6ea; box-shadow: 0 0 0 4px #3fa3c440; }
-#finding-markers { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
-.finding-marker { position: absolute; pointer-events: auto; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--signal); color: var(--signal); background: #101b2c; font-size: 14px; font-weight: 760; }
-.finding-marker:hover,.finding-marker[aria-pressed="true"] { background: var(--signal); color: #0c1b2d; }
+.response-viewport { position: relative; min-height: 430px; overflow: hidden; isolation: isolate; }
+.response-viewport canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.response-fallback { padding: 25px; color: var(--muted); }
+.finding-marker { border-color: var(--signal); color: var(--signal); background: #142235; }
+.finding-marker:hover,.finding-marker[aria-pressed="true"] { background: var(--signal); color: #102031; }
 .person { --signal: #86efbc; }
 .heat { --signal: #ffad78; }
 .obstacle { --signal: #f5d887; }
@@ -73,7 +61,8 @@ input[type="range"], .sweep input { accent-color: var(--cyan); }
   .lab-panel { border-left: 0; border-top: 1px solid #304963; }
   .lab-scene { min-height: 330px; }
   .motion-scene { min-height: 325px; }
-  .response-map { min-height: 280px; padding-inline: 13px; }
+  .response-map { min-height: 400px; }
+  .response-viewport { min-height: clamp(310px, 76vw, 440px); }
   .transport { grid-template-columns: auto auto 1fr; }
   .transport > label { margin-left: 0; }
   .transport input { grid-column: 1 / -1; }

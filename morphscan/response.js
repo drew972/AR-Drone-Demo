@@ -1,17 +1,26 @@
+import { createRoom } from './scene.js';
+import { dock } from './scenario.js';
+
 const findings = [
   {
-    key: 'obstacle', symbol: 'O', name: 'Obstacle near entry', x: 31, y: 66,
+    id: 'obstacle', color: 0xf5d887, symbol: 'O', name: 'Obstacle near entry',
+    point: [-2.04, .62, 1.04], view: [-2.85, .38, 1.65], coverage: .37,
     copy: 'A blockage interrupts the direct route into the room. Its outline is approximate.',
+    location: 'Entry aisle · Floor-level obstruction',
     sensor: 'Simulated depth return · Route obstruction'
   },
   {
-    key: 'person', symbol: 'P', name: 'Possible person by pipe rack', x: 42, y: 38,
+    id: 'person', color: 0x86efbc, symbol: 'P', name: 'Possible person by pipe rack',
+    point: [-1.28, 1.27, -1.50], view: [-1.78, .78, -.38], coverage: .58,
     copy: 'A person-shaped return and a warm signature overlap. Treat this as a location to investigate and confirm.',
+    location: 'East of the pipe rack · Estimated position',
     sensor: 'Simulated RGB and thermal cue · Unconfirmed'
   },
   {
-    key: 'heat', symbol: 'H', name: 'Heat source by valve bay', x: 79, y: 48,
-    copy: 'A warm region and a smoke-like cue appear near the equipment bay. Review the image and thermal reading before treating it as a confirmed fire.',
+    id: 'heat', color: 0xffad78, symbol: 'H', name: 'Heat source by valve bay',
+    point: [3.34, 1.03, .63], view: [2.82, .52, 2.04], coverage: .88,
+    copy: 'A warm region and a smoke-like cue appear near the equipment bay. An operator would review the imagery and thermal reading to confirm the source.',
+    location: 'Valve bay · Just above the floor',
     sensor: 'Simulated thermal reading · Heat anomaly'
   }
 ];
@@ -19,17 +28,22 @@ const findings = [
 const get = (id) => document.getElementById(id);
 const run = get('survey-run');
 const status = get('survey-status');
-const coverage = get('survey-coverage');
-const drone = get('survey-drone');
+const top = get('survey-top-view');
+const resetView = get('survey-reset-view');
+const viewport = get('response-viewport');
 const buttons = new Map();
+const pins = [];
+let room;
 let timers = [];
+let route = [];
 
 function select(finding) {
   for (const [key, entries] of buttons) {
-    for (const button of entries) button.setAttribute('aria-pressed', String(key === finding.key));
+    for (const button of entries) button.setAttribute('aria-pressed', String(key === finding.id));
   }
   get('finding-title').textContent = finding.name;
   get('finding-copy').textContent = finding.copy;
+  get('finding-location').textContent = finding.location;
   get('finding-sensor').textContent = finding.sensor;
   get('finding-detail').hidden = false;
 }
@@ -37,50 +51,79 @@ function select(finding) {
 for (const finding of findings) {
   const marker = document.createElement('button');
   marker.type = 'button';
-  marker.className = 'finding-marker ' + finding.key;
-  marker.style.left = finding.x + '%';
-  marker.style.top = finding.y + '%';
+  marker.className = 'pin finding-marker ' + finding.id;
   marker.textContent = finding.symbol;
+  marker.hidden = true;
   marker.setAttribute('aria-label', finding.name + ' on the map');
   marker.addEventListener('click', () => select(finding));
-  get('finding-markers').append(marker);
+  viewport.append(marker);
+  pins.push({ target: finding, button: marker });
 
   const entry = document.createElement('button');
   entry.type = 'button';
   const dot = document.createElement('i');
-  dot.className = 'finding-dot ' + finding.key;
+  dot.className = 'finding-dot ' + finding.id;
   dot.setAttribute('aria-hidden', 'true');
   entry.append(dot, finding.name);
   entry.addEventListener('click', () => select(finding));
   get('findings').append(entry);
-  buttons.set(finding.key, [marker, entry]);
+  buttons.set(finding.id, [marker, entry]);
 }
 
-function move(x, y, mapped) {
-  drone.style.left = x + '%';
-  drone.style.top = y + '%';
-  coverage.style.width = mapped + '%';
+try {
+  room = createRoom(viewport, pins, { survey: true });
+} catch (error) {
+  console.warn('3D survey renderer unavailable:', error.message);
+  viewport.querySelector('canvas')?.remove();
+  get('response-fallback').hidden = false;
+  top.disabled = true;
+  resetView.disabled = true;
 }
+
+top.addEventListener('click', () => {
+  const selected = top.getAttribute('aria-pressed') !== 'true';
+  top.setAttribute('aria-pressed', String(selected));
+  room?.setView(selected);
+});
+
+resetView.addEventListener('click', () => {
+  top.setAttribute('aria-pressed', 'false');
+  room?.setView();
+});
+
+room?.onOrbit(() => top.setAttribute('aria-pressed', 'false'));
 
 function reset() {
   for (const timer of timers) clearTimeout(timer);
   timers = [];
-  for (const entries of buttons.values()) {
-    for (const button of entries) {
+  for (const finding of findings) {
+    room?.showFinding(finding, false);
+    for (const button of buttons.get(finding.id)) {
       button.hidden = true;
       button.setAttribute('aria-pressed', 'false');
     }
   }
+  route = [dock];
+  room?.path(route);
+  room?.pose();
+  room?.setCoverage(0);
   get('finding-detail').hidden = true;
   run.disabled = false;
   run.textContent = 'Run survey';
   status.textContent = 'Ready to survey. Unscanned areas are unknown.';
-  move(15, 80, 0);
 }
 
 function show(finding, index) {
-  for (const button of buttons.get(finding.key)) button.hidden = false;
-  move(finding.x - 8, Math.min(80, finding.y + 12), [38, 58, 88][index]);
+  room?.showFinding(finding, true);
+  const [, entry] = buttons.get(finding.id);
+  entry.hidden = false;
+  const prior = route.at(-1);
+  const next = finding.view;
+  if (finding.id === 'heat') route.push([.36,.46,1.88]);
+  route.push(next);
+  room?.path(route);
+  room?.pose(next, next[1] > .6 ? 'flight' : 'neutral', 1, Math.atan2(prior[0] - next[0], prior[2] - next[2]));
+  room?.setCoverage(finding.coverage);
   if (index === 0) select(finding);
   if (index === findings.length - 1) {
     status.textContent = 'Survey complete. Three findings are ready for review.';

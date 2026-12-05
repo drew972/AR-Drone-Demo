@@ -6,7 +6,7 @@ const cyan = 0x70dfff;
 const amber = 0xffcf77;
 const green = 0x7df0bb;
 
-export function createRoom(host, pins) {
+export function createRoom(host, pins, { survey = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -35,7 +35,7 @@ export function createRoom(host, pins) {
   const initialCamera = new THREE.Vector3(9.25, 8.7, 12.3);
   const viewSize = new THREE.Vector2();
   const projection = new THREE.Vector3();
-  const markerColors = new Map();
+  const markers = new Map();
 
   function setView(top = false) {
     orbit.target.copy(center);
@@ -187,9 +187,17 @@ export function createRoom(host, pins) {
   const overlays = new THREE.Group();
   scene.add(overlays);
   for (const { target } of pins) {
-    const marker = shape(new THREE.TorusGeometry(.22,.017,7,24),new THREE.MeshBasicMaterial({ color: amber, depthTest: false }),...target.point,overlays);
+    const marker = shape(new THREE.TorusGeometry(.22,.017,7,24),new THREE.MeshBasicMaterial({ color: target.color ?? amber, depthTest: false }),...target.point,overlays);
     marker.rotation.x = Math.PI / 2;
-    markerColors.set(target.id, marker.material);
+    marker.visible = !survey;
+    markers.set(target.id, marker);
+  }
+  const coverage = survey ? shape(new THREE.PlaneGeometry(1, 7.4), new THREE.MeshBasicMaterial({
+    color: 0x4ac1e4, transparent: true, opacity: .21, depthWrite: false
+  }), -5, .018, 0, overlays) : null;
+  if (coverage) {
+    coverage.rotation.x = -Math.PI / 2;
+    coverage.visible = false;
   }
   const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: cyan, dashSize: .17, gapSize: .095, transparent: true, opacity: .88 }));
   overlays.add(routeLine);
@@ -242,8 +250,11 @@ export function createRoom(host, pins) {
   pose();
   resize();
   setView();
+  let inView = true;
+  new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }).observe(host);
   new ResizeObserver(resize).observe(host);
   renderer.setAnimationLoop(() => {
+    if (!inView) return;
     orbit.update();
     renderer.render(scene, camera);
     renderer.getSize(viewSize);
@@ -253,13 +264,21 @@ export function createRoom(host, pins) {
       const y = (1 - projection.y) * .5 * viewSize.y;
       button.style.left = x + 'px';
       button.style.top = (y - 14) + 'px';
-      button.hidden = projection.z > 1 || x < 12 || x > viewSize.x - 12 || y < 24 || y > viewSize.y;
+      button.hidden = !markers.get(target.id).visible || projection.z > 1 || x < 12 || x > viewSize.x - 12 || y < 24 || y > viewSize.y;
     }
   });
 
   return {
     setView, pose, path, capture,
-    mark(target, complete) { markerColors.get(target.id).color.setHex(complete ? green : amber); },
+    mark(target, complete) { markers.get(target.id).material.color.setHex(complete ? green : amber); },
+    showFinding(target, visible) { markers.get(target.id).visible = visible; },
+    setCoverage(fraction) {
+      if (!coverage) return;
+      const width = 10 * fraction;
+      coverage.visible = width > 0;
+      coverage.scale.x = width;
+      coverage.position.x = -5 + width / 2;
+    },
     onOrbit(callback) { orbit.addEventListener('start', callback); }
   };
 }
