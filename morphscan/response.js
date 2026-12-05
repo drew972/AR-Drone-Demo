@@ -1,5 +1,5 @@
 import { createRoom } from './scene.js';
-import { dock } from './scenario.js';
+import { dock, personPoint } from './scenario.js';
 
 const findings = [
   {
@@ -11,8 +11,8 @@ const findings = [
   },
   {
     id: 'person', color: 0x86efbc, symbol: 'P', name: 'Possible person by pipe rack',
-    point: [-1.28, 1.27, -1.50], view: [-1.78, .78, -.38], coverage: .58,
-    copy: 'A person-shaped return and a warm signature overlap. Treat this as a location to investigate and confirm.',
+    point: personPoint, view: [-1.78, .78, -.38], coverage: .58,
+    copy: 'The survey acquired a clear view of a human-shaped figure. The map shows its estimated position as a possible person for the operator to confirm.',
     location: 'East of the pipe rack · Estimated position',
     sensor: 'Simulated RGB and thermal cue · Unconfirmed'
   },
@@ -36,6 +36,7 @@ const pins = [];
 let room;
 let timers = [];
 let route = [];
+let detectedCount = 0;
 
 function select(finding) {
   for (const [key, entries] of buttons) {
@@ -96,6 +97,7 @@ room?.onOrbit(() => top.setAttribute('aria-pressed', 'false'));
 function reset() {
   for (const timer of timers) clearTimeout(timer);
   timers = [];
+  detectedCount = 0;
   for (const finding of findings) {
     room?.showFinding(finding, false);
     for (const button of buttons.get(finding.id)) {
@@ -114,9 +116,6 @@ function reset() {
 }
 
 function show(finding, index) {
-  room?.showFinding(finding, true);
-  const [, entry] = buttons.get(finding.id);
-  entry.hidden = false;
   const prior = route.at(-1);
   const next = finding.view;
   if (finding.id === 'heat') route.push([.36,.46,1.88]);
@@ -124,13 +123,20 @@ function show(finding, index) {
   room?.path(route);
   room?.pose(next, next[1] > .6 ? 'flight' : 'neutral', 1, Math.atan2(prior[0] - next[0], prior[2] - next[2]));
   room?.setCoverage(finding.coverage);
-  if (index === 0) select(finding);
+  const detected = finding.id !== 'person' || !room || room.detectPerson(next);
+  if (detected) {
+    room?.showFinding(finding, true);
+    const [, entry] = buttons.get(finding.id);
+    entry.hidden = false;
+    detectedCount++;
+    if (index === 0) select(finding);
+  }
   if (index === findings.length - 1) {
-    status.textContent = 'Survey complete. Three findings are ready for review.';
+    status.textContent = 'Survey complete. ' + detectedCount + ' findings are ready for review.';
     run.textContent = 'Run again';
     run.disabled = false;
   } else {
-    status.textContent = finding.name + ' added to the map.';
+    status.textContent = detected ? finding.name + ' added to the map.' : 'The drone had no clear view of the area.';
   }
 }
 

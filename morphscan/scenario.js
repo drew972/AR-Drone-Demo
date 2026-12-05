@@ -1,5 +1,6 @@
 // A small, authored benchmark. Coverage priors and power coefficients are illustrative.
 export const dock = [-3.8, .38, 2.65];
+export const personPoint = [-1.28, 1.77, -1.50];
 
 export const targets = [
   {
