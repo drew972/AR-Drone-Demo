@@ -15,7 +15,7 @@
   <header class="site-bar">
     <div class="bar-inner shell">
       <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>MorphScan</a>
-      <nav aria-label="Page sections"><a href="#build">Drone build</a><a href="#motion">Motion demo</a><a href="#simulation">3D map</a><a href="#response">Firefighter screen</a></nav>
+      <nav aria-label="Page sections"><a href="#build">Drone build</a><a href="#motion">Motion demo</a><a href="#simulation">Equipment inspection</a><a href="#response">Firefighter screen</a></nav>
       <a class="button button-small" href="#motion">Try the demo</a>
     </div>
   </header>
@@ -87,14 +87,14 @@
       <p class="lab-note">Illustrative motion and traction model. The smooth shell slips more and takes longer to roll the same distance.</p>
     </section>
 
-    <section class="simulation shell" id="simulation" aria-labelledby="simulation-title">
+    <section class="simulation inspection shell" id="simulation" aria-labelledby="simulation-title">
       <div class="section-head">
-        <div><p class="eyebrow"><span></span> INTERACTIVE SIMULATION</p><h2 id="simulation-title">Inspect the mechanical room</h2></div>
-        <p>Choose a target on the map, then run a follow-up scan.</p>
+        <div><p class="eyebrow"><span></span> EQUIPMENT INSPECTION</p><h2 id="simulation-title">Inspect the mechanical room</h2></div>
+        <p>Orbit the 3D room to watch the drone. Run a scan for its camera close-up.</p>
       </div>
       <div class="sim-frame">
         <div class="map">
-          <div class="map-top"><span><i></i> MECHANICAL ROOM</span><div class="map-actions"><button type="button" id="top-view" aria-pressed="false">Top view</button><button type="button" id="reset-view">Reset view</button></div></div>
+          <div class="map-top"><span><i></i> ROOM VIEW · NATURAL COLOR</span><div class="map-actions"><button type="button" id="top-view" aria-pressed="false">Top view</button><button type="button" id="reset-view">Reset view</button></div></div>
           <div id="viewport" aria-label="Interactive 3D mechanical room. Targets are also available in the inspection panel."><p id="map-fallback" hidden>3D rendering is unavailable in this browser. You can still run the inspection simulation from the target list.</p></div>
           <div class="map-bottom"><span id="map-help">Drag to rotate · Scroll or pinch to zoom</span><span class="map-legend"><i></i> Needs scan <i></i> Evidence collected</span></div>
         </div>
@@ -114,8 +114,11 @@
             <div id="progress" class="progress" hidden><div id="progress-fill"></div></div>
           </div>
           <div class="evidence" id="evidence" hidden>
-            <div><h4>Simulated evidence</h4><p id="outcome"></p></div>
-            <img id="evidence-image" alt="" hidden>
+            <div><h4>Scan result</h4><p id="outcome"></p></div>
+            <figure id="evidence-photo" class="evidence-photo" hidden>
+              <img id="evidence-image" alt="" width="480" height="300">
+              <figcaption>Simulated drone camera · Captured close-up</figcaption>
+            </figure>
             <dl id="metrics"></dl>
           </div>
           <p class="sim-status" id="status" role="status" aria-live="polite">Ready to scan.</p>
@@ -126,11 +129,11 @@
     <section class="lab-section shell" id="response" aria-labelledby="response-title">
       <div class="section-head">
         <div><p class="eyebrow"><span></span> SIMULATED INCIDENT DATA</p><h2 id="response-title">Firefighter screen</h2></div>
-        <p>Run a survey, orbit the 3D room, and select a finding to see what the drone reported.</p>
+        <p>See possible people, heat, and blocked routes plotted on the 3D map.</p>
       </div>
       <div class="lab-frame rescue-frame">
         <div class="map response-map">
-          <div class="map-top"><span><i></i> MECHANICAL ROOM · 3D SURVEY</span><div class="map-actions"><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
+          <div class="map-top"><span><i></i> RESPONSE MAP · SENSOR OVERLAY</span><div class="map-actions"><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
           <div class="response-viewport" id="response-viewport" aria-label="Interactive 3D room with survey findings">
             <p class="response-fallback" id="response-fallback" hidden>3D rendering is unavailable in this browser. The survey findings are still available in the panel.</p>
           </div>

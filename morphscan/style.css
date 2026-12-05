@@ -56,6 +56,8 @@ nav a:hover, .text-button:hover { color: var(--cyan); }
 .map { position: relative; min-height: 520px; background: #0a192c; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .map-top,.map-bottom { padding: 13px 16px; display: flex; gap: 10px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 .map-top { border-bottom: 1px solid #24435b; background: #0d1c2f; }
+.inspection .map { background: #282d32; }
+.inspection .map-top,.inspection .map-bottom { background: #1a2028; border-color: #39404a; }
 .map-top > span { color: #cee7f9; font-size: 12px; font-weight: 740; letter-spacing: .11em; }
 .map-top > span i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); margin-right: 6px; }
 .map-actions { display: flex; gap: 7px; }
@@ -95,9 +97,10 @@ nav a:hover, .text-button:hover { color: var(--cyan); }
 .sim-status { margin-top: 9px; min-height: 22px; }
 .progress { height: 4px; background: #284052; border-radius: 4px; margin-top: 10px; overflow: hidden; }
 #progress-fill { width: 0; height: 100%; background: var(--cyan); }
-.evidence { display: grid; grid-template-columns: 1fr 74px; gap: 8px; padding-top: 12px; margin-top: 14px; border-top: 1px solid var(--line); }
-.evidence img { width: 74px; aspect-ratio: 1.55; object-fit: cover; border: 1px solid #446a82; border-radius: 4px; }
-.evidence dl { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+.evidence { display: grid; gap: 9px; padding-top: 12px; margin-top: 14px; border-top: 1px solid var(--line); }
+.evidence-photo img { display: block; width: 100%; height: auto; aspect-ratio: 1.6; object-fit: cover; border: 1px solid #446a82; border-radius: 4px; }
+.evidence-photo figcaption { margin-top: 4px; color: var(--muted); font-size: 13px; }
+.evidence dl { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
 .evidence dl div { background: #16263b; border-radius: 4px; padding: 5px 4px; }
 .evidence dt { color: var(--muted); font-size: 11px; }
 .evidence dd { font-size: 14px; font-weight: 720; }

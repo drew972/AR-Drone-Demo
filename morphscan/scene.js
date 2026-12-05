@@ -11,16 +11,25 @@ export function createRoom(host, pins, { survey = false } = {}) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = survey ? 1.14 : 1.03;
+  renderer.shadowMap.enabled = !survey;
   host.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a192c);
-  scene.add(new THREE.HemisphereLight(0xb5dcff, 0x263658, 2.3));
-  const light = new THREE.DirectionalLight(0xc5eaff, 2.7);
+  scene.background = new THREE.Color(survey ? 0x0a192c : 0x282d32);
+  scene.add(new THREE.HemisphereLight(survey ? 0xb5dcff : 0xf5f3e9, survey ? 0x263658 : 0x655f54, survey ? 2.3 : 1.55));
+  const light = new THREE.DirectionalLight(survey ? 0xc5eaff : 0xfff3df, survey ? 2.7 : 2.3);
   light.position.set(-1, 8, 6);
+  if (!survey) {
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    Object.assign(light.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, far: 24 });
+    light.shadow.camera.updateProjectionMatrix();
+    light.shadow.normalBias = .022;
+    light.shadow.bias = -.0004;
+  }
   scene.add(light);
-  const fill = new THREE.DirectionalLight(0x57b7ed, 1.4);
+  const fill = new THREE.DirectionalLight(survey ? 0x57b7ed : 0xcfdeec, survey ? 1.4 : 1.0);
   fill.position.set(6, 3, -5);
   scene.add(fill);
 
@@ -56,22 +65,25 @@ export function createRoom(host, pins, { survey = false } = {}) {
   }
 
   const mat = (color, metalness = .15, roughness = .75) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
-  const floor = mat(0x142a40);
-  const wall = mat(0x1d3853);
-  const trim = mat(0x294a67);
-  const cabinet = mat(0x345a77);
-  const steel = mat(0x657f9a, .35);
-  const pipe = mat(0x51849e, .32);
-  const dark = mat(0x0e1b29);
+  const floor = mat(survey ? 0x142a40 : 0x727673);
+  const wall = mat(survey ? 0x1d3853 : 0xc1beb1);
+  const trim = mat(survey ? 0x294a67 : 0x6d7475);
+  const cabinet = mat(survey ? 0x345a77 : 0x637b6a);
+  const steel = mat(survey ? 0x657f9a : 0xa0a7a5, .35);
+  const pipe = mat(survey ? 0x51849e : 0x9a4435, .32);
+  const branchPipe = survey ? pipe : mat(0x457586, .22);
+  const dark = mat(survey ? 0x0e1b29 : 0x20262b);
   const accent = mat(0x2aa9d1, .45);
   const wheel = mat(0x111f2b, .1);
-  const vent = mat(0x445e79, .55);
-  const brass = mat(0xba7a37, .45);
+  const vent = mat(survey ? 0x445e79 : 0x8f999b, .55);
+  const brass = mat(survey ? 0xba7a37 : 0xc18e40, .45);
   const robotPaint = mat(0x3f678a, .45, .34);
 
   function shape(geometry, material, x, y, z, parent = scene) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
+    mesh.castShadow = !survey && material.isMeshStandardMaterial;
+    mesh.receiveShadow = mesh.castShadow;
     parent.add(mesh);
     return mesh;
   }
@@ -88,13 +100,15 @@ export function createRoom(host, pins, { survey = false } = {}) {
   }
 
   box(0,-.16,0,10.3,.3,7.65, floor);
-  const outer = new THREE.GridHelper(36, 36, 0x265272, 0x1b3955);
+  const outer = new THREE.GridHelper(36, 36, survey ? 0x265272 : 0x42494f, survey ? 0x1b3955 : 0x373d43);
   outer.position.y = -.34;
   scene.add(outer);
-  const grid = new THREE.GridHelper(10, 20, 0x315674, 0x26475e);
-  grid.scale.z = .74;
-  grid.position.y = .008;
-  scene.add(grid);
+  if (survey) {
+    const grid = new THREE.GridHelper(10, 20, 0x315674, 0x26475e);
+    grid.scale.z = .74;
+    grid.position.y = .008;
+    scene.add(grid);
+  }
 
   box(0,1.47,-3.66,10.24,2.94,.14,wall);
   box(-5.06,1.47,-.24,.14,2.94,6.68,wall);
@@ -134,7 +148,7 @@ export function createRoom(host, pins, { survey = false } = {}) {
     box(x,.07,.61,.3,.12,1.05,steel);
   }
   box(3.35,1.11,1.07,1.48,.15,.16,steel);
-  tube([2.65,.66,.63],[4.05,.66,.63],.15,pipe);
+  tube([2.65,.66,.63],[4.05,.66,.63],.15,branchPipe);
   tube([3.34,.67,.63],[3.34,.89,.63],.13,brass);
   const handwheel = shape(new THREE.TorusGeometry(.23,.044,10,20), brass,3.34,.9,.63);
   handwheel.rotation.x = Math.PI / 2;
@@ -146,22 +160,23 @@ export function createRoom(host, pins, { survey = false } = {}) {
     box(x+.135,.83,z+.51,.14,.035,.024,accent);
   }
 
-  // Sample points give the cutaway the appearance of a scanned space.
-  const cloud = [];
-  for (const mesh of scene.children.filter((object) => object.isMesh)) {
-    if (!(mesh.geometry instanceof THREE.BoxGeometry)) continue;
-    const { width, height, depth } = mesh.geometry.parameters;
-    if (Math.max(width, height, depth) < .65) continue;
-    for (let i = 0; i < 40; i++) {
-      const a = ((i * 37 % 41) / 40 - .5);
-      const b = ((i * 23 % 43) / 42 - .5);
-      cloud.push(mesh.position.x + a * width, mesh.position.y + b * height, mesh.position.z + depth / 2 + .012);
-      cloud.push(mesh.position.x + a * width, mesh.position.y + height / 2 + .012, mesh.position.z + b * depth);
+  if (survey) {
+    const cloud = [];
+    for (const mesh of scene.children.filter((object) => object.isMesh)) {
+      if (!(mesh.geometry instanceof THREE.BoxGeometry)) continue;
+      const { width, height, depth } = mesh.geometry.parameters;
+      if (Math.max(width, height, depth) < .65) continue;
+      for (let i = 0; i < 40; i++) {
+        const a = ((i * 37 % 41) / 40 - .5);
+        const b = ((i * 23 % 43) / 42 - .5);
+        cloud.push(mesh.position.x + a * width, mesh.position.y + b * height, mesh.position.z + depth / 2 + .012);
+        cloud.push(mesh.position.x + a * width, mesh.position.y + height / 2 + .012, mesh.position.z + b * depth);
+      }
     }
+    const points = new THREE.BufferGeometry();
+    points.setAttribute('position', new THREE.Float32BufferAttribute(cloud, 3));
+    scene.add(new THREE.Points(points, new THREE.PointsMaterial({ color: 0x78b6d7, size: .027, transparent: true, opacity: .56 })));
   }
-  const points = new THREE.BufferGeometry();
-  points.setAttribute('position', new THREE.Float32BufferAttribute(cloud, 3));
-  scene.add(new THREE.Points(points, new THREE.PointsMaterial({ color: 0x78b6d7, size: .027, transparent: true, opacity: .56 })));
 
   const robot = new THREE.Group();
   const body = new THREE.Group();
@@ -235,7 +250,7 @@ export function createRoom(host, pins, { survey = false } = {}) {
     robot.visible = false;
     overlays.visible = false;
     renderer.setPixelRatio(1);
-    renderer.setSize(320, 200, false);
+    renderer.setSize(480, 300, false);
     try {
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL('image/webp', .82);

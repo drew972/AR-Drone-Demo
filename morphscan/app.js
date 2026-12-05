@@ -100,7 +100,7 @@ function showEvidence(result) {
   const evidence = get('evidence');
   const image = get('evidence-image');
   evidence.hidden = !result;
-  image.hidden = !result?.image;
+  get('evidence-photo').hidden = !result?.image;
   if (!result) return;
   if (result.image) {
     image.src = result.image;
