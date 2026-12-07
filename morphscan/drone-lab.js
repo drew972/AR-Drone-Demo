@@ -1,12 +1,12 @@
-import { addTestField, ballCenter, ballRadius, createDrone, createStage, maxSplayDegrees } from './drone-model.js?v=wheel-splay';
+import { addTestField, ballCenter, ballRadius, createDrone, createStage, maxSplayDegrees } from './drone-model.js?v=rounded-frame';
 
 const get = (id) => document.getElementById(id);
 const radians = (degrees) => degrees * Math.PI / 180;
 
 const components = {
   chassis: {
-    title: 'Chassis and wheel wells',
-    copy: 'Three shallow pockets under the chassis house the ball modules in a triangular layout. A hinge lets each slide point outward. The slides change the height, and the hinges change the width of the wheel footprint.'
+    title: 'Fuselage and wheel mounts',
+    copy: 'Three ball wheels mount under the rounded body. Slides adjust the height. Hinges let the mounts angle outward to widen the stance.'
   },
   modules: {
     title: 'Retractable rubber balls',
@@ -28,14 +28,10 @@ function mountStage(host, options) {
   } catch (error) {
     console.warn('3D rendering unavailable:', error.message);
     host.querySelector('canvas')?.remove();
-    const image = document.createElement('img');
-    image.src = './robot.webp';
-    image.alt = 'MorphScan concept render';
-    image.className = 'canvas-fallback';
     const note = document.createElement('p');
     note.className = 'fallback-note';
-    note.textContent = 'WebGL is unavailable. The controls still show the model stages.';
-    host.append(image, note);
+    note.textContent = '3D rendering is unavailable in this browser.';
+    host.append(note);
     return null;
   }
 }

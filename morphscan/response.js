@@ -1,4 +1,4 @@
-import { createRoom } from './scene.js?v=person-focus';
+import { createRoom } from './scene.js?v=rounded-frame';
 import { dock, personPoint } from './scenario.js?v=person-focus';
 
 const findings = [

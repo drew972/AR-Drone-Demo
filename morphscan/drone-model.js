@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/orbit.js';
+import { createFuselageGeometry } from './airframe.js?v=rounded-frame';
 
 export const ballRadius = .2;
 export const maxSplayDegrees = 30;
@@ -83,6 +84,7 @@ export function createDrone() {
 
   const material = (color, metalness, roughness) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
   const shell = material(0x7e9bb0, .44, .36);
+  const fuselagePaint = material(0x637e90, .4, .38);
   const steel = material(0x7996a9, .57, .46);
   const black = material(0x202c39, .26, .67);
   const rubber = material(0x354653, .02, .95);
@@ -108,11 +110,10 @@ export function createDrone() {
     return ring;
   }
 
-  box(parts.chassis, 1.38, .13, 1.02, shell, 0, .081, 0);
-  box(parts.chassis, 1.33, .085, .96, black, 0, .018, 0);
-  for (const side of [-1, 1]) box(parts.chassis, .109, .168, 1.05, steel, .663 * side, .019, 0);
-  box(parts.chassis, .85, .115, .075, steel, 0, .045, -.511);
-  box(parts.chassis, .85, .025, .023, led, 0, .095, .522);
+  const fuselage = createFuselageGeometry();
+  mesh(parts.chassis, fuselage, fuselagePaint, 0, 0, 0);
+  mesh(parts.chassis, fuselage, black, 0, -.05, -.035).scale.set(.88, .67, .85);
+  box(parts.chassis, .145, .018, .02, led, 0, .06, .777);
 
   const joints = [[-.43, .32], [.43, .32], [0, -.36]];
   const forwardRoll = new THREE.Vector3(1, 0, 0);
@@ -122,7 +123,8 @@ export function createDrone() {
   const wheelModules = joints.map(([x, z]) => {
     const radial = new THREE.Vector3(x, 0, z).normalize();
     const hingeAxis = new THREE.Vector3(radial.z, 0, -radial.x);
-    hoop(parts.chassis, .223, .025, black, x, hingeHeight, z);
+    box(parts.chassis, .19, .065, .16, black, x * .85, hingeHeight, z);
+    hoop(parts.chassis, .19, .016, black, x, hingeHeight - .01, z);
     const pivot = new THREE.Group();
     pivot.position.set(x, hingeHeight, z);
     parts.modules.add(pivot);
@@ -149,23 +151,26 @@ export function createDrone() {
   const props = [];
   for (const x of [-.88, .88]) {
     for (const z of [-.61, .61]) {
-      const arm = box(parts.rotors, .5, .07, .105, black, x * .78, .07, z * .78);
-      arm.rotation.y = x * z > 0 ? -.54 : .54;
-      hoop(parts.rotors, .277, .027, shell, x, .122, z);
-      hoop(parts.rotors, .272, .013, black, x, .082, z);
+      const shoulder = new THREE.Vector3(x * .26, .025, z * .4);
+      const motor = new THREE.Vector3(x, .09, z);
+      const direction = motor.clone().sub(shoulder);
+      const middle = shoulder.clone().lerp(motor, .5);
+      const arm = mesh(parts.rotors, new THREE.CylinderGeometry(.038, .062, direction.length(), 18), black, ...middle);
+      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      hoop(parts.rotors, .277, .017, shell, x, .122, z);
       cylinder(parts.rotors, .08, .062, black, x, .1, z);
       const rotor = new THREE.Group();
       rotor.position.set(x, .146, z);
       parts.rotors.add(rotor);
-      for (const angle of [0, Math.PI / 3, 2 * Math.PI / 3]) {
-        const blade = box(rotor, .47, .018, .039, steel, 0, 0, 0);
-        blade.rotation.y = angle;
+      for (const side of [-1, 1]) {
+        const blade = box(rotor, .192, .014, .038, steel, side * .122, 0, 0);
+        blade.rotation.y = .21;
       }
       props.push(rotor);
     }
   }
 
-  cylinder(parts.camera, .19, .052, black, 0, .163, 0);
+  cylinder(parts.camera, .17, .042, black, 0, .173, 0);
   const pan = new THREE.Group();
   pan.position.set(0, .198, 0);
   parts.camera.add(pan);

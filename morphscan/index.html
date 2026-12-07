@@ -5,64 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="MorphScan aerial–ground robot concept, 3D mechanism demo, and simulated firefighter room survey.">
   <title>MorphScan | Adaptive inspection robot</title>
-  <link rel="stylesheet" href="./style.css?v=person-focus">
-  <link rel="stylesheet" href="./drone-lab.css?v=wheel-splay">
-  <script type="module" src="./app.js?v=person-focus"></script>
-  <script type="module" src="./drone-lab.js?v=wheel-splay"></script>
-  <script type="module" src="./response.js?v=person-focus"></script>
+  <link rel="stylesheet" href="./style.css?v=rounded-frame">
+  <link rel="stylesheet" href="./drone-lab.css?v=rounded-frame">
+  <script type="module" src="./app.js?v=rounded-frame"></script>
+  <script type="module" src="./drone-lab.js?v=rounded-frame"></script>
+  <script type="module" src="./response.js?v=rounded-frame"></script>
 </head>
 <body>
   <header class="site-bar">
     <div class="bar-inner shell">
-      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>MorphScan</a>
-      <nav aria-label="Page sections"><a href="#build">Drone build</a><a href="#motion">Motion demo</a><a href="#simulation">Equipment inspection</a><a href="#response">Firefighter screen</a></nav>
-      <a class="button button-small" href="#motion">Try the demo</a>
+      <a class="brand" href="#top">MorphScan</a>
+      <nav aria-label="Page sections"><a href="#response">Firefighter map</a><a href="#motion">Wheel demo</a><a href="#build">3D build</a><a href="#proposal">Test plan</a></nav>
     </div>
   </header>
   <main id="top">
     <section class="hero shell" id="design" aria-labelledby="title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> ROBOTICS RESEARCH PROPOSAL</p>
-        <h1 id="title">MorphScan<span>.</span></h1>
-        <h2>Aerial–ground reconnaissance</h2>
-        <p>A quadrotor that lands, rolls under low obstacles, and maps what it sees. A firefighter display shows where to look for possible people, heat, and obstructions.</p>
-        <div class="hero-actions"><a class="button" href="#motion">Watch the drone move</a><a class="button button-small" href="#response">Open firefighter screen</a></div>
+      <p class="proposal-label">Research proposal</p>
+      <h1 id="title">MorphScan</h1>
+      <p class="hero-lede">A drone that can fly into a room, land, and roll through tight spaces. It builds a 3D map to show firefighters possible people, heat sources, and blocked routes.</p>
+      <p class="hero-question"><strong>Research question</strong> Can three ball wheels that extend, retract, and angle outward help it navigate tight spaces better than fixed wheels?</p>
+      <div class="hero-actions">
+        <a class="button" href="#response">Try the firefighter map</a>
+        <a class="button button-small" href="#motion">See how the wheels move</a>
       </div>
-      <figure class="hero-figure">
-        <div class="hero-image"><img alt="Concept rendering of a simple MorphScan quadrotor with three rubber ball wheels and a swiveling front camera" src="./robot.webp" width="1200" height="800" fetchpriority="high"></div>
-        <figcaption>Concept render <span>Three retractable ball-wheel modules</span></figcaption>
-      </figure>
     </section>
 
-    <section class="lab-section shell" id="build" aria-labelledby="build-title">
+    <section class="lab-section shell" id="response" aria-labelledby="response-title">
       <div class="section-head">
-        <div><p class="eyebrow"><span></span> HARDWARE CONCEPT</p><h2 id="build-title">Explore the drone build</h2></div>
-        <p>Drag to rotate the model. Select a part to see how it works.</p>
+        <h2 id="response-title">Firefighter map</h2>
+        <p>Click Run survey, then select a marker to see what the drone found.</p>
       </div>
-      <div class="lab-frame build-frame">
-        <div class="lab-scene build-scene">
-          <div id="build-stage" class="lab-canvas" role="img" aria-label="Rotatable 3D model of the MorphScan drone"></div>
-          <div class="lab-overlay"><span>DRONE ASSEMBLY</span><button id="explode" type="button" class="lab-button" aria-pressed="false">Explode view</button></div>
-          <div class="lab-caption">Drag to orbit · Scroll or pinch to zoom</div>
-        </div>
-        <aside class="lab-panel" aria-label="Drone parts">
-          <div class="part-list" id="parts" role="group" aria-label="Highlight a component">
-            <button type="button" data-part="chassis" aria-pressed="true"><i></i>Chassis and wheel wells</button>
-            <button type="button" data-part="modules" aria-pressed="false"><i></i>Retractable rubber balls</button>
-            <button type="button" data-part="camera" aria-pressed="false"><i></i>360° sensor head</button>
-            <button type="button" data-part="rotors" aria-pressed="false"><i></i>Guarded rotors</button>
+      <div class="lab-frame rescue-frame">
+        <div class="map response-map">
+          <div class="map-top"><span><i></i> RESPONSE MAP · SENSOR OVERLAY</span><div class="map-actions"><button type="button" class="focus-person" id="survey-focus-person">Focus on person</button><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
+          <div class="response-viewport" id="response-viewport" aria-label="Interactive 3D room with survey findings">
+            <p class="response-fallback" id="response-fallback" hidden>3D rendering is unavailable in this browser. The survey findings are still available in the panel.</p>
           </div>
-          <label class="extension-slider" for="build-extension">Wheel extension <input type="range" id="build-extension" min="0" max="100" value="75"></label>
-          <label class="extension-slider angle-slider" for="build-splay">Outward angle <input type="range" id="build-splay" min="0" max="30" value="15"><output id="build-splay-value" class="bearing">15°</output></label>
-          <div class="part-detail" aria-live="polite"><h3 id="part-title">Chassis and wheel wells</h3><p id="part-copy">Three shallow pockets under the chassis house the ball modules in a triangular layout. Short guided slides raise or lower the chassis while the wheels stay against the floor.</p></div>
+          <div class="map-bottom response-legend"><span><i class="person"></i>Possible person</span><span><i class="heat"></i>Heat / possible fire</span><span><i class="obstacle"></i>Obstacle</span><span><i class="covered"></i>Surveyed area</span></div>
+        </div>
+        <aside class="lab-panel response-panel" aria-label="Survey findings">
+          <div class="response-actions"><button id="survey-run" type="button" class="button">Run survey</button><button id="survey-reset" type="button" class="lab-button">Reset</button></div>
+          <p class="survey-status" id="survey-status" role="status">The training figure is in the open aisle. Run a survey to see if the drone detects it.</p>
+          <div class="part-list" id="findings" role="group" aria-label="Detected findings"></div>
+          <div class="part-detail" id="finding-detail" aria-live="polite" hidden><h3 id="finding-title"></h3><p id="finding-copy"></p><p class="lab-note" id="finding-location"></p><p class="lab-note" id="finding-sensor"></p></div>
         </aside>
       </div>
+      <p class="lab-note">Simulated survey. The proposed drone would use a depth camera to map the room and a thermal camera to flag heat.</p>
     </section>
 
     <section class="lab-section shell" id="motion" aria-labelledby="motion-title">
       <div class="section-head">
-        <div><p class="eyebrow"><span></span> MOTION SIMULATION</p><h2 id="motion-title">Fly, land, and roll underneath</h2></div>
-        <p>Watch the ball modules deploy for landing, tuck to lower the body, and extend again after the obstacle.</p>
+        <h2 id="motion-title">Wheel motion</h2>
+        <p>Press Play to see it land, roll under a bar, and spread its wheels.</p>
       </div>
       <div class="lab-frame motion-frame">
         <div class="lab-scene motion-scene">
@@ -90,9 +84,34 @@
       <p class="lab-note">Illustrative motion and traction model. The smooth shell slips more and takes longer to roll the same distance.</p>
     </section>
 
+    <section class="lab-section shell" id="build" aria-labelledby="build-title">
+      <div class="section-head">
+        <h2 id="build-title">3D drone build</h2>
+        <p>Rotate the model, select a part, or adjust the wheels.</p>
+      </div>
+      <div class="lab-frame build-frame">
+        <div class="lab-scene build-scene">
+          <div id="build-stage" class="lab-canvas" role="img" aria-label="Rotatable 3D model of the MorphScan drone"></div>
+          <div class="lab-overlay"><span>DRONE ASSEMBLY</span><button id="explode" type="button" class="lab-button" aria-pressed="false">Explode view</button></div>
+          <div class="lab-caption">Drag to orbit · Scroll or pinch to zoom</div>
+        </div>
+        <aside class="lab-panel" aria-label="Drone parts">
+          <div class="part-list" id="parts" role="group" aria-label="Highlight a component">
+            <button type="button" data-part="chassis" aria-pressed="true"><i></i>Fuselage and wheel mounts</button>
+            <button type="button" data-part="modules" aria-pressed="false"><i></i>Retractable rubber balls</button>
+            <button type="button" data-part="camera" aria-pressed="false"><i></i>360° sensor head</button>
+            <button type="button" data-part="rotors" aria-pressed="false"><i></i>Guarded rotors</button>
+          </div>
+          <label class="extension-slider" for="build-extension">Wheel extension <input type="range" id="build-extension" min="0" max="100" value="75"></label>
+          <label class="extension-slider angle-slider" for="build-splay">Outward angle <input type="range" id="build-splay" min="0" max="30" value="15"><output id="build-splay-value" class="bearing">15°</output></label>
+          <div class="part-detail" aria-live="polite"><h3 id="part-title">Fuselage and wheel mounts</h3><p id="part-copy">Three ball wheels mount under the rounded body. Slides adjust the height. Hinges let the mounts angle outward to widen the stance.</p></div>
+        </aside>
+      </div>
+    </section>
+
     <section class="simulation inspection shell" id="simulation" aria-labelledby="simulation-title">
       <div class="section-head">
-        <div><p class="eyebrow"><span></span> EQUIPMENT INSPECTION</p><h2 id="simulation-title">Inspect the mechanical room</h2></div>
+        <h2 id="simulation-title">Inspect the mechanical room</h2>
         <p>Orbit the 3D room to watch the drone. Run a scan for its camera close-up.</p>
       </div>
       <div class="sim-frame">
@@ -129,42 +148,18 @@
       </div>
     </section>
 
-    <section class="lab-section shell" id="response" aria-labelledby="response-title">
-      <div class="section-head">
-        <div><p class="eyebrow"><span></span> SIMULATED INCIDENT DATA</p><h2 id="response-title">Firefighter screen</h2></div>
-        <p>See possible people, heat, and blocked routes plotted on the 3D map.</p>
-      </div>
-      <div class="lab-frame rescue-frame">
-        <div class="map response-map">
-          <div class="map-top"><span><i></i> RESPONSE MAP · SENSOR OVERLAY</span><div class="map-actions"><button type="button" class="focus-person" id="survey-focus-person">Focus on person</button><button type="button" id="survey-top-view" aria-pressed="false">Top view</button><button type="button" id="survey-reset-view">Reset view</button></div></div>
-          <div class="response-viewport" id="response-viewport" aria-label="Interactive 3D room with survey findings">
-            <p class="response-fallback" id="response-fallback" hidden>3D rendering is unavailable in this browser. The survey findings are still available in the panel.</p>
-          </div>
-          <div class="map-bottom response-legend"><span><i class="person"></i>Possible person</span><span><i class="heat"></i>Heat / possible fire</span><span><i class="obstacle"></i>Obstacle</span><span><i class="covered"></i>Surveyed area</span></div>
-        </div>
-        <aside class="lab-panel response-panel" aria-label="Survey findings">
-          <div class="response-actions"><button id="survey-run" type="button" class="button">Run survey</button><button id="survey-reset" type="button" class="lab-button">Reset</button></div>
-          <p class="survey-status" id="survey-status" role="status">The training figure is in the open aisle. Run a survey to see if the drone detects it.</p>
-          <div class="part-list" id="findings" role="group" aria-label="Detected findings"></div>
-          <div class="part-detail" id="finding-detail" aria-live="polite" hidden><h3 id="finding-title"></h3><p id="finding-copy"></p><p class="lab-note" id="finding-location"></p><p class="lab-note" id="finding-sensor"></p></div>
-        </aside>
-      </div>
-      <p class="lab-note">The room and detections are simulated. The proposed sensor head uses RGB-D to map geometry and a separate thermal camera to flag possible heat sources and occupants for human review.</p>
-    </section>
-
     <section class="proposal shell" id="proposal" aria-labelledby="research-title">
       <div class="proposal-intro">
-        <p class="eyebrow"><span></span> PROPOSED EXPERIMENT</p>
-        <h2 id="research-title">Does changing the robot’s shape improve the scan?</h2>
-        <p>Compare the same room, sensors, and targets with the wheel travel enabled and locked. Record each camera angle with the drone’s position so the images can be placed correctly in the 3D map.</p>
+        <h2 id="research-title">How I’d test it</h2>
+        <p>Run the same inspection twice. Use adjustable wheels on one run and lock them in place on the other. Keep the room, sensors, and targets the same.</p>
       </div>
       <dl class="research-list">
-        <div><dt>Reconstruction</dt><dd>Compare measured surfaces with a reference model and record how much of each target was captured.</dd></div>
-        <div><dt>Inspection time</dt><dd>Measure how long each configuration takes to collect a usable view.</dd></div>
-        <div><dt>Energy</dt><dd>Measure the energy used per completed inspection on a physical prototype.</dd></div>
+        <div><dt>Scan coverage</dt><dd>How much of each target did the drone capture?</dd></div>
+        <div><dt>Inspection time</dt><dd>How long did it take to get a usable view?</dd></div>
+        <div><dt>Energy</dt><dd>How much energy did the physical prototype use per inspection?</dd></div>
       </dl>
     </section>
   </main>
-  <footer class="shell footer"><span>MorphScan</span><p>Concept proposal · Simulated room, scan results, and energy estimates</p></footer>
+  <footer class="shell footer"><p>Simulated research demo</p></footer>
 </body>
 </html>

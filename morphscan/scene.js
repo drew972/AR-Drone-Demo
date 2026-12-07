@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/orbit.js';
 import { dock, personPoint } from './scenario.js?v=person-focus';
+import { createFuselageGeometry } from './airframe.js?v=rounded-frame';
 
 const cyan = 0x70dfff;
 const amber = 0xffcf77;
@@ -190,17 +191,22 @@ export function createRoom(host, pins, { survey = false } = {}) {
   const body = new THREE.Group();
   robot.add(body);
   scene.add(robot);
-  box(0,0,0,.62,.16,.49,robotPaint,body);
-  box(0,.01,-.265,.27,.105,.12,dark,body);
-  for (const x of [-.08,.08]) shape(new THREE.SphereGeometry(.035,10,8),accent,x,.01,-.33,body);
+  const fuselage = shape(createFuselageGeometry(), robotPaint, 0, 0, 0, body);
+  fuselage.scale.set(.66, .62, .41);
+  fuselage.rotation.y = Math.PI;
+  shape(new THREE.CylinderGeometry(.074,.074,.027,16),dark,0,.11,0,body);
+  box(0,.144,-.008,.167,.052,.098,dark,body);
+  for (const x of [-.05,.05]) shape(new THREE.SphereGeometry(.017,10,8),accent,x,.147,-.058,body);
+  box(0,.033,-.319,.064,.01,.013,accent,body);
   for (const x of [-.33,.33]) {
     for (const z of [-.23,.23]) {
-      const rotor = shape(new THREE.TorusGeometry(.105,.023,9,22),steel,x,.07,z,body);
+      tube([x*.26,.016,z*.38],[x,.063,z],.025,dark,body);
+      const rotor = shape(new THREE.TorusGeometry(.105,.012,9,22),steel,x,.07,z,body);
       rotor.rotation.x = Math.PI / 2;
-      box(x,.07,z,.15,.018,.027,accent,body);
+      box(x,.073,z,.17,.009,.018,steel,body).rotation.y = .25;
     }
   }
-  const modules = [[-.22,.19],[.22,.19],[0,-.205]].map(([x,z]) => {
+  const modules = [[-.20,-.145],[.20,-.145],[0,.17]].map(([x,z]) => {
     const link = box(x,-.15,z,.064,.18,.061,steel,robot);
     const ball = shape(new THREE.SphereGeometry(.088,16,12),wheel,x,-.28,z,robot);
     const ring = shape(new THREE.TorusGeometry(.087,.008,6,16),accent,x,-.28,z,robot);
